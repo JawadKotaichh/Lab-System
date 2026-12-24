@@ -195,14 +195,14 @@ const fetchLabTest = async (
 const fetchLabPanel = async (
   lab_panel_id: string,
 ): Promise<CreateLabPanelParams> => {
-  const url = `${labPanelApiURL}/${lab_panel_id}/test_ids`;
+  const url = `${labPanelApiURL}${lab_panel_id}/test_ids`;
   const response = await api.get(url);
   return response.data;
 };
 const fetchLabPanelWithTests = async (
   lab_panel_id: string,
 ): Promise<labPanelsWithIdsList> => {
-  const url = `${labPanelApiURL}/${lab_panel_id}/test_types`;
+  const url = `${labPanelApiURL}${lab_panel_id}/test_types`;
   const response = await api.get(url);
   return response.data;
 };
@@ -213,7 +213,7 @@ const fetchLabPanelsPaginated = async (
   filters: labPanelFilter = {},
   signal?: AbortSignal,
 ): Promise<paginatedlabPanel> => {
-  const url = `${labPanelApiURL}/page/${page_size}/${page_number}`;
+  const url = `${labPanelApiURL}page/${page_size}/${page_number}`;
   const response = await api.get(url, { params: filters, signal });
   return response.data;
 };

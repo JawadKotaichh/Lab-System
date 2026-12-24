@@ -124,7 +124,7 @@ const EditLabPanel: React.FC<EditLabPanelProps> = ({ title }) => {
     if (!lab_panel_id) return;
 
     try {
-      await api.put(`${labPanelApiURL}/${lab_panel_id}`, {
+      await api.put(`${labPanelApiURL}${lab_panel_id}`, {
         list_of_test_type_ids: nextIds,
       });
     } catch (err: unknown) {
@@ -183,7 +183,7 @@ const EditLabPanel: React.FC<EditLabPanelProps> = ({ title }) => {
     setSaving(true);
     try {
       if (lab_panel_id) {
-        await api.put(`${labPanelApiURL}/${lab_panel_id}`, {
+        await api.put(`${labPanelApiURL}${lab_panel_id}`, {
           panel_name: data.lab_panel.panel_name,
           nssf_id: data.lab_panel.nssf_id,
           lab_panel_price: data.lab_panel.lab_panel_price,

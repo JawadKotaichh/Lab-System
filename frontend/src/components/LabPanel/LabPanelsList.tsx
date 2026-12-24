@@ -31,7 +31,7 @@ const LabPanelsList = () => {
   const remove = useCallback(async (id: string) => {
     if (!window.confirm("Are you sure you want to delete this lab panel?")) return;
     try {
-      await api.delete(`${labPanelApiURL}/${id}`);
+      await api.delete(`${labPanelApiURL}${id}`);
       // Reload totals and refill the page from the server after a confirmed delete.
       setRefreshKey(previous => previous + 1);
     } catch (error) { setError(getApiErrorMessage(error, "Could not delete lab panel")); }
