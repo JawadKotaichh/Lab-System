@@ -159,6 +159,12 @@ const EditLabPanel: React.FC<EditLabPanelProps> = ({ title }) => {
       lab_panel: { ...prev.lab_panel, lab_panel_category_id: value },
     }));
   };
+  const handleSearchNameChange = (key: "arabic_name" | "search_words", value: string) => {
+    setData((prev) => ({
+      ...prev,
+      lab_panel: { ...prev.lab_panel, [key]: value },
+    }));
+  };
   const handleAddButton = () => setShow(true);
 
   const validation = useFormValidation([
@@ -182,6 +188,8 @@ const EditLabPanel: React.FC<EditLabPanelProps> = ({ title }) => {
           lab_panel_price: data.lab_panel.lab_panel_price,
           list_of_test_type_ids: data.list_of_lab_test_ids,
           lab_panel_category_id: data.lab_panel.lab_panel_category_id,
+          arabic_name: data.lab_panel.arabic_name ?? "",
+          search_words: data.lab_panel.search_words ?? "",
         });
       } else {
         await api.post(labPanelApiURL, {
@@ -190,6 +198,8 @@ const EditLabPanel: React.FC<EditLabPanelProps> = ({ title }) => {
           lab_panel_price: data.lab_panel.lab_panel_price,
           list_of_test_type_ids: data.list_of_lab_test_ids,
           lab_panel_category_id: data.lab_panel.lab_panel_category_id,
+          arabic_name: data.lab_panel.arabic_name ?? "",
+          search_words: data.lab_panel.search_words ?? "",
         });
       }
       navigate(labPanelMainPageURL, {
@@ -240,6 +250,18 @@ const EditLabPanel: React.FC<EditLabPanelProps> = ({ title }) => {
             {labTestCategories.map(category => <option key={category.lab_test_category_id} value={category.lab_test_category_id}>{category.lab_test_category_name}</option>)}
           </select>
           <FieldError validation={validation} name="lab_panel_category_id" />
+        </div>
+        <div>
+          <label htmlFor={validation.id("arabic_name")} className={inputFormAttributeListItemLabel}>Arabic name (home page)</label>
+          <input {...validation.field("arabic_name")} className={inputFormAttributeListItemInput + " w-full"} type="text"
+            value={data.lab_panel.arabic_name ?? ""} placeholder="Optional, e.g. دهون الدم"
+            onChange={e => handleSearchNameChange("arabic_name", e.target.value)} />
+        </div>
+        <div>
+          <label htmlFor={validation.id("search_words")} className={inputFormAttributeListItemLabel}>Other search words (home page)</label>
+          <input {...validation.field("search_words")} className={inputFormAttributeListItemInput + " w-full"} type="text"
+            value={data.lab_panel.search_words ?? ""} placeholder="Optional, e.g. cholesterol, الكولسترول"
+            onChange={e => handleSearchNameChange("search_words", e.target.value)} />
         </div>
       </div>
 

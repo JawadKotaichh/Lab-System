@@ -255,11 +255,16 @@ export type labPanel = {
   lab_tests: labTest[];
   lab_panel_price?: number;
   lab_panel_category_id?: string;
+  arabic_name?: string;
+  search_words?: string;
 };
 
 export type CreateLabTestParams = {
   lab_test_category_id: string;
   name: string;
+  arabic_name: string;
+  search_words: string;
+  show_on_home_page: boolean;
   nssf_id: number;
   unit: string;
   price: number;

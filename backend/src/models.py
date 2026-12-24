@@ -121,6 +121,18 @@ class lab_test_type(Document):
         name = "lab_test_type"
 
 
+# Invoices store a copy of lab_test_type and LabPanelResponse. The home page
+# fields are kept out of those, so they are never copied into invoices. Any code that saves
+# a test or a panel must use these two classes, or it would erase the home page fields.
+class lab_test_type_entry(lab_test_type):
+    arabic_name: str = ""
+    search_words: str = ""
+    show_on_home_page: bool = True
+
+    class Settings:
+        name = "lab_test_type"
+
+
 class lab_test_result(Document):
     lab_test_type_id: PydanticObjectId = Field(...)
     visit_id: PydanticObjectId = Field(...)
@@ -170,6 +182,14 @@ class lab_panel(Document):
     lab_panel_price: Money = Field(...)
     lab_panel_category_id: PydanticObjectId = Field(...)
     list_of_test_type_ids: List[PydanticObjectId] = Field(...)
+
+    class Settings:
+        name = "lab_panel"
+
+
+class lab_panel_entry(lab_panel):
+    arabic_name: str = ""
+    search_words: str = ""
 
     class Settings:
         name = "lab_panel"

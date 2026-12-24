@@ -3,9 +3,11 @@ from ..catalog_read import panel_tests
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from ..models import lab_test_type as DBLab_test_type
 from ..models import lab_panel as DBLab_panel
+from ..models import lab_panel_entry as DBLab_panel_entry
 from ..models import lab_test_category as DBLab_test_category
 from ..schemas.schema_Lab_Panel import (
     Lab_Panel,
+    LabPanelEntryResponse,
     LabPanelResponseTestsIDs,
     LabPanelWithIdsListOut,
     update_Lab_Panel_model,
@@ -60,12 +62,14 @@ async def validate_lab_panel_category_id(category_id: str) -> PydanticObjectId:
 async def create_lab_panel(data: Lab_Panel):
     await validate_lab_test_type_ids(data.list_of_test_type_ids)
     category_oid = await validate_lab_panel_category_id(data.lab_panel_category_id)
-    db_Lab_panel = DBLab_panel(
+    db_Lab_panel = DBLab_panel_entry(
         panel_name=data.panel_name,
         list_of_test_type_ids=data.list_of_test_type_ids,
         nssf_id=data.nssf_id,
         lab_panel_price=data.lab_panel_price,
         lab_panel_category_id=category_oid,
+        arabic_name=data.arabic_name,
+        search_words=data.search_words,
     )
     db_Lab_panel = await db_Lab_panel.insert()
     return db_Lab_panel
@@ -259,7 +263,7 @@ async def getLabPanelWithListOfTests(lab_panel_id: str):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid lab_panel_id ID"
         )
-    db_lab_panel = await DBLab_panel.get(PydanticObjectId(lab_panel_id))
+    db_lab_panel = await DBLab_panel_entry.get(PydanticObjectId(lab_panel_id))
     if not db_lab_panel:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -268,13 +272,15 @@ async def getLabPanelWithListOfTests(lab_panel_id: str):
 
     testsIdsList = [str(item) for item in db_lab_panel.list_of_test_type_ids]
     testsList = await panel_tests(db_lab_panel.list_of_test_type_ids, DBLab_test_type, DBLab_test_category)
-    lab_panel_response: LabPanelResponse = LabPanelResponse(
+    lab_panel_response = LabPanelEntryResponse(
         id=str(db_lab_panel.id),
         nssf_id=db_lab_panel.nssf_id,
         panel_name=db_lab_panel.panel_name,
         lab_panel_price=db_lab_panel.lab_panel_price,
         lab_tests=testsList,
         lab_panel_category_id=str(db_lab_panel.lab_panel_category_id),
+        arabic_name=db_lab_panel.arabic_name,
+        search_words=db_lab_panel.search_words,
     )
     output: LabPanelWithIdsListOut = LabPanelWithIdsListOut(
         lab_panel=lab_panel_response, list_of_lab_test_ids=testsIdsList
@@ -293,8 +299,8 @@ async def update_lab_panel(lab_panel_id: str, update_data: update_Lab_Panel_mode
     if not PydanticObjectId.is_valid(lab_panel_id):
         raise HTTPException(400, "Invalid lab_panel ID")
 
-    existing_Lab_panel = await DBLab_panel.find_one(
-        DBLab_panel.id == PydanticObjectId(lab_panel_id)
+    existing_Lab_panel = await DBLab_panel_entry.find_one(
+        DBLab_panel_entry.id == PydanticObjectId(lab_panel_id)
     )
     if existing_Lab_panel is None:
         raise HTTPException(404, f"Lab_panel {lab_panel_id} not found")
@@ -308,6 +314,10 @@ async def update_lab_panel(lab_panel_id: str, update_data: update_Lab_Panel_mode
         existing_Lab_panel.lab_panel_price = update_data.lab_panel_price
     if update_data.nssf_id is not None:
         existing_Lab_panel.nssf_id = update_data.nssf_id
+    if update_data.arabic_name is not None:
+        existing_Lab_panel.arabic_name = update_data.arabic_name
+    if update_data.search_words is not None:
+        existing_Lab_panel.search_words = update_data.search_words
     if update_data.lab_panel_category_id is not None:
         existing_Lab_panel.lab_panel_category_id = await validate_lab_panel_category_id(
             update_data.lab_panel_category_id
