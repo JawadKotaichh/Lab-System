@@ -1,10 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { baseURLL } from "../../api";
 import { navLinkStyle, primaryButtonStyle, secondaryButtonStyle } from "../ActionButton";
 import { Icon, TubeRack, type IconName } from "./HomeArt";
 import { homeText, type Lang } from "./homeContent";
 import TestFinder from "./TestFinder";
+import WhatsAppButton from "./WhatsAppButton";
 import "./HomePage.css";
 
 const SITE_URL = "https://www.alsahamed.com";
@@ -121,7 +122,9 @@ function ActionTile({ href, icon, label, hint, primary }: {
 function HomePage({ lang }: { lang: Lang }) {
   const text = homeText[lang];
   const isArabic = lang === "ar";
-  const { isOpen, label: openingLabel } = openingStatus(new Date(), text.hours);
+  // The page is written when the website is built, so the visitor's browser fills this in.
+  const [opening, setOpening] = useState<ReturnType<typeof openingStatus>>();
+  useEffect(() => setOpening(openingStatus(new Date(), text.hours)), [text]);
   usePageDetails(lang);
 
   return (
@@ -143,7 +146,7 @@ function HomePage({ lang }: { lang: Lang }) {
               {Object.entries(text.nav).map(([id, label]) => <a key={id} href={`#${id}`} className={`${navLinkStyle} whitespace-nowrap`}>{label}</a>)}
             </nav>
             <Link to={isArabic ? "/en" : "/"} lang={isArabic ? "en" : "ar"} className={`${secondaryButton} max-[360px]:px-2`}>{text.otherLanguage}</Link>
-            <a href={LOGIN_PATH} className={`${primaryButton} whitespace-nowrap max-[360px]:px-2`}>{text.results}</a>
+            <a href={LOGIN_PATH} className={`${primaryButton} whitespace-nowrap max-[360px]:px-2`}>{text.signIn}</a>
           </div>
         </div>
       </header>
@@ -153,7 +156,7 @@ function HomePage({ lang }: { lang: Lang }) {
           <div className="home-wrap">
             <div className="home-intro">
               <h1>{text.centerName}</h1>
-              <p className={`home-status${isOpen ? " home-status-open" : ""}`}>{openingLabel}</p>
+              <p className={`home-status${opening?.isOpen ? " home-status-open" : ""}`}>{opening?.label ?? "\u00a0"}</p>
               <div className="home-parts">
                 <a href="#tests" className={secondaryButton}><Icon name="laboratory" />{text.nav.tests}</a>
                 <a href="#clinics" className={secondaryButton}><Icon name="clinics" />{text.nav.clinics}</a>
@@ -162,7 +165,7 @@ function HomePage({ lang }: { lang: Lang }) {
             <div className="home-rack"><TubeRack /></div>
             <div className="home-tiles">
               <ActionTile href={LOGIN_PATH} icon="results" label={text.results} hint={text.resultsHint} primary />
-              <ActionTile href={whatsappUrl()} icon="whatsapp" label={text.whatsapp} hint={text.whatsappHint} />
+              <WhatsAppButton href={whatsappUrl()} />
               <ActionTile href={LAB_PHONE.href} icon="call" label={text.call} hint={LAB_PHONE.label} />
               <ActionTile href={MAP_URL} icon="location" label={text.location} hint={text.locationHint} />
             </div>

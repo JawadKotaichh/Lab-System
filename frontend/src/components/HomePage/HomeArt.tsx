@@ -8,7 +8,6 @@ const RACK_BLUE = "#2563EB";
 const icons = {
   results: <><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" /><path d="M14 3v5h5M8.5 14.5l2.3 2.3 4.7-4.7" /></>,
   call: <path d="M6 3h3l1.5 5-2 1.5a12 12 0 0 0 6 6l1.5-2 5 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z" />,
-  whatsapp: <><path d="M4 20l1.3-4A8 8 0 1 1 8.5 19z" /><path d="M9 11h.01M12 11h.01M15 11h.01" /></>,
   location: <><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>,
   facebook: <path d="M14.5 21v-8h3l.5-3.5h-3.5V7.5c0-1 .5-1.8 1.9-1.8H18V2.7A17 17 0 0 0 15.5 2.5c-2.6 0-4.5 1.6-4.5 4.6v2.4H8V13h3v8z" />,
   instagram: <><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M16.8 7.2h.01" /></>,
