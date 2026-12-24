@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { flexRender, type Row, type Table } from "@tanstack/react-table";
+import { flexRender, type Header, type Row, type Table } from "@tanstack/react-table";
 
 interface GenericTableProps<TData> {
   table: Table<TData>;
@@ -12,6 +12,15 @@ interface GenericTableProps<TData> {
   renderExpandedRow?: (row: Row<TData>) => React.ReactNode;
   renderFooterRow?: (table: Table<TData>) => React.ReactNode;
 }
+
+// Call header functions directly instead of using flexRender. Columns are rebuilt
+// when a filter opens or closes, and flexRender would then remount every header,
+// moving the cursor to another filter and dropping text not yet applied.
+// Header functions must not use hooks themselves.
+const renderHeader = <TData,>(header: Header<TData, unknown>): React.ReactNode => {
+  const template = header.column.columnDef.header;
+  return typeof template === "function" ? template(header.getContext()) : template;
+};
 
 const GenericTable = <TData,>({
   table,
@@ -31,10 +40,7 @@ const GenericTable = <TData,>({
           <tr key={headerGroup.id}>
             {headerGroup.headers.map((header) => (
               <th key={header.id} className="px-2 py-2 text-center" style={columnWidths?.[header.column.id] ? { width: columnWidths[header.column.id] } : undefined}>
-                {flexRender(
-                  header.column.columnDef.header,
-                  header.getContext()
-                )}
+                {renderHeader(header)}
               </th>
             ))}
           </tr>
