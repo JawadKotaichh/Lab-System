@@ -26,15 +26,18 @@ import LabTestCategoryTable from "./components/LabCategory/LabTestCategoryTable"
 import VisitsTable from "./components/Visits/VisitsTable";
 import ReportPage from "./components/ReportPage";
 import MonthSummary from "./components/MonthlySummary/MonthSummary";
-import { baseURLL, isSessionExpired } from "./api";
+import { baseURLL, getApiErrorMessage, isSessionExpired } from "./api";
 import LoginPage from "./components/LoginPage/LoginPage";
+import Avatar from "./components/Profile/Avatar";
+import ProfileMenu from "./components/Profile/ProfileMenu";
+import ProfilePage from "./components/Profile/ProfilePage";
 import {
   loginUser,
   refreshSession,
   logoutUser,
-  updateOwnAccount,
+  fetchOwnProfile,
 } from "./components/utils";
-import { AuthUser, Role } from "./components/types";
+import type { AuthUser, Profile, Role } from "./components/types";
 import UnauthorizedPage from "./components/UnauthorizedPage/UnauthorizedPage";
 import UserVisitsPage from "./components/UserVisitsPage/UserVisitsPage";
 import FinancialTransactionTable from "./components/AccountingPages/FinancialTransactionTable";
@@ -96,26 +99,6 @@ function LoginRoute({
   );
 }
 
-function EditPatientAccountRoute({
-  onAccountUpdated,
-}: {
-  onAccountUpdated: (username: string) => void;
-}) {
-  const navigate = useNavigate();
-  return (
-    <LoginPage
-      title="Profile"
-      buttonText="Update"
-      onSubmit={async ({ username, password }) => {
-        const updated = await updateOwnAccount(username, password);
-        onAccountUpdated(updated.username);
-        alert("Profile updated");
-        navigate("/my-visits", { replace: true });
-      }}
-    />
-  );
-}
-
 const navItemsAdmin: NavItem[] = [
   { to: "/visits", label: "Visits", end: true },
   { to: "/patients", label: "Patients" },
@@ -124,7 +107,6 @@ const navItemsAdmin: NavItem[] = [
 ];
 const navItemsUser: NavItem[] = [
   { to: "/my-visits", label: "My Visits", end: true },
-  { to: "/my-profile", label: "My profile", end: true },
 ];
 
 const App: React.FC = () => {
@@ -147,6 +129,10 @@ const App: React.FC = () => {
       return null;
     }
   });
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileError, setProfileError] = useState("");
+  // The username shows only when there is no name to show, so it never flashes first.
+  const displayName = profile ? profile.name || profile.username || "" : profileError ? user?.username ?? "" : "";
   const isAdmin = user?.role === "admin";
   const navItems = isAdmin ? navItemsAdmin : navItemsUser;
   useEffect(() => {
@@ -211,18 +197,22 @@ const App: React.FC = () => {
     };
   }, [user]);
 
+  useEffect(() => {
+    setProfile(null);
+    setProfileError("");
+    if (!user) return;
+    let isMounted = true;
+    fetchOwnProfile()
+      .then((loaded) => { if (isMounted) setProfile(loaded); })
+      .catch((error) => { if (isMounted) setProfileError(getApiErrorMessage(error, "Could not load your profile")); });
+    return () => {
+      isMounted = false;
+    };
+  }, [user]);
+
   const handleLoginSuccess = (nextUser: AuthUser) => {
     setUser(nextUser);
     localStorage.setItem("auth_user", JSON.stringify(nextUser));
-  };
-
-  const handleAccountUpdated = (username: string) => {
-    setUser((currentUser) => {
-      if (!currentUser) return currentUser;
-      const updatedUser = { ...currentUser, username };
-      localStorage.setItem("auth_user", JSON.stringify(updatedUser));
-      return updatedUser;
-    });
   };
 
   const handleLogout = async () => {
@@ -258,9 +248,7 @@ const App: React.FC = () => {
                 </NavLink>
               ))}
               {isAdmin && <MaintenanceMenu isMenuOpen={isMenuOpen} setIsMenuOpen={setIsMenuOpen} />}
-              <button type="button" onClick={handleLogout} className={`${logoutButtonStyle} whitespace-nowrap`}>
-                Logout
-              </button>
+              <ProfileMenu name={displayName} onLogout={handleLogout} />
             </div>
 
             <button
@@ -278,6 +266,16 @@ const App: React.FC = () => {
 
           <div id="mobile-navigation" hidden={!isMobileMenuOpen} className={`border-t border-gray-100 px-4 pb-4 pt-3 ${isAdmin ? "xl:hidden" : "md:hidden"}`}>
             <div className="flex flex-col gap-2">
+              <div className="mb-1 flex flex-col gap-2 border-b border-gray-200 pb-3">
+                <div className="flex items-center gap-3 px-3">
+                  <Avatar name={displayName} />
+                  <span dir="auto" className="min-w-0 truncate text-lg font-medium text-gray-900">{displayName}</span>
+                </div>
+                <NavLink to="/my-profile" onClick={() => setIsMobileMenuOpen(false)}
+                  className={({ isActive }) => `flex min-h-11 items-center ${isActive ? activeClass : navLinkStyle}`}>
+                  My profile
+                </NavLink>
+              </div>
               {navItems.map(({ to, label, end, dynamic }) => (
                 <NavLink
                   key={to}
@@ -319,10 +317,8 @@ const App: React.FC = () => {
           <Route
             path="/my-profile"
             element={
-              <RequireAuth user={user} allowedRoles={["patient"]}>
-                <EditPatientAccountRoute
-                  onAccountUpdated={handleAccountUpdated}
-                />
+              <RequireAuth user={user} allowedRoles={["admin", "patient"]}>
+                <ProfilePage profile={profile} error={profileError} />
               </RequireAuth>
             }
           />

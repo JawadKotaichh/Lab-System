@@ -1,6 +1,5 @@
 import ActionButton from "../ActionButton";
 import { LogIn as LoginActionIcon } from "lucide-react";
-import SaveButton from "../SaveButton";
 import { useFormValidation, ValidationSummary, FieldError, required } from "../FormValidation";
 import { FormEvent, useEffect, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
@@ -9,15 +8,11 @@ import { fetchUser } from "../utils";
 
 type LoginInProps = {
   onSubmit?: (data: { username: string; password: string }) => Promise<void>;
-  title?: string;
-  buttonText?: string;
   patient_id?: string;
 };
 
 const LoginPage = ({
   onSubmit,
-  title = "Sign in to your account",
-  buttonText = "Sign in",
   patient_id,
 }: LoginInProps) => {
   const [username, setUsername] = useState("");
@@ -57,7 +52,7 @@ const LoginPage = ({
       setShowPassword(false);
       await onSubmit({ username, password });
     } catch (err) {
-      setError(getApiErrorMessage(err, buttonText === "Sign in" ? "Could not sign in" : "Could not update your account"));
+      setError(getApiErrorMessage(err, "Could not sign in"));
     } finally {
       setLoading(false);
     }
@@ -75,7 +70,7 @@ const LoginPage = ({
           </div>
         </div>
         <h1 className="text-center text-2xl font-semibold text-gray-900">
-          {title}
+          Sign in to your account
         </h1>
 
         <div className="w-full mt-6 rounded-xl border border-gray-200 justify-center bg-white shadow-sm">
@@ -129,20 +124,14 @@ const LoginPage = ({
               </button>
             </div>
             <FieldError validation={validation} name="password" />
-            {buttonText === "Sign in" ? (
-              <ActionButton type="submit" disabled={loading} className="mt-5 w-full" variant="primary" icon={LoginActionIcon}>
-                {loading ? (
-                  <span className="inline-flex items-center justify-center gap-2">
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                    Signing in…
-                  </span>
-                ) : buttonText}
-              </ActionButton>
-            ) : (
-              <SaveButton type="submit" saving={loading} savingLabel="Updating…" className="mt-5 w-full">
-                {buttonText}
-              </SaveButton>
-            )}
+            <ActionButton type="submit" disabled={loading} className="mt-5 w-full" variant="primary" icon={LoginActionIcon}>
+              {loading ? (
+                <span className="inline-flex items-center justify-center gap-2">
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                  Signing in…
+                </span>
+              ) : "Sign in"}
+            </ActionButton>
           </form>
         </div>
       </div>

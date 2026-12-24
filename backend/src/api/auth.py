@@ -11,7 +11,8 @@ from .tokens import (
 from ..models import Session as DBSession
 from ..models import Admin as DBAdmin
 from ..models import User as DBUser
-from ..schemas.schema_users import self_update_user
+from ..models import Patient as DBPatient
+from ..models import insurance_company as DBInsuranceCompany
 from .deps import get_current_principal
 from passlib.context import CryptContext
 
@@ -54,40 +55,28 @@ async def verify_admin_or_user(username: str, password):
     raise HTTPException(status_code=401, detail="Invalid credentials")
 
 
-@router.put("/me")
-async def update_own_account(
-    data: self_update_user,
-    principal: dict = Depends(get_current_principal),
-):
-    if principal.get("role") != "patient":
-        raise HTTPException(status_code=403, detail="Patient access required")
+@router.get("/me")
+async def get_own_profile(principal: dict = Depends(get_current_principal)):
+    account_id = PydanticObjectId(principal["id"])
 
-    username = data.username.strip().lower()
-    password = data.password.strip()
-    if not username or not password:
-        raise HTTPException(
-            status_code=422,
-            detail="Username and password cannot be blank",
-        )
+    if principal["role"] == "admin":
+        admin = await DBAdmin.get(account_id)
+        if admin is None:
+            raise HTTPException(status_code=404, detail="Account not found")
+        return {"role": "admin", "name": admin.name, "username": admin.username}
 
-    principal_id = PydanticObjectId(principal["id"])
-    user = await DBUser.find_one({"user_id": principal_id})
-    if user is None:
-        raise HTTPException(status_code=404, detail="User account not found")
-
-    username_owner = await DBUser.find_one({"username": username})
-    admin_owner = await DBAdmin.find_one({"username": username})
-    username_taken_by_another_patient = (
-        username_owner is not None
-        and username_owner.user_id != principal_id
-    )
-    if username_taken_by_another_patient or admin_owner is not None:
-        raise HTTPException(status_code=409, detail="Username is already in use")
-
-    user.username = username
-    user.password_hashed = pwd_context.hash(password)
-    await user.replace()
-    return {"ok": True, "username": user.username}
+    patient = await DBPatient.get(account_id)
+    if patient is None:
+        raise HTTPException(status_code=404, detail="Account not found")
+    company = await DBInsuranceCompany.get(patient.insurance_company_id)
+    return {
+        "role": "patient",
+        "name": patient.name,
+        "date_of_birth": patient.DOB.strftime("%Y-%m-%d"),
+        "gender": patient.gender,
+        "phone_number": patient.phone_number,
+        "insurance_company_name": company.insurance_company_name if company else None,
+    }
 
 
 @router.post("/login")

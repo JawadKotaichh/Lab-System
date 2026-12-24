@@ -2,7 +2,7 @@ import { referenceData } from "../referenceCache";
 import type {
   CreateLabPanelParams,
   CreateLabTestParams,
-  CreatePatientAccountProps,
+  Profile,
   fetchedInvoiceData,
   VisitEditorData,
   fetchUserResponse,
@@ -351,11 +351,8 @@ const fetchVisitsPaginated = async (
   const response = await api.get(url, { params: filters, signal });
   return response.data;
 };
-const updateOwnAccount = async (
-  username: string,
-  password: string,
-): Promise<Pick<CreatePatientAccountProps, "username"> & { ok: boolean }> => {
-  const response = await api.put("/auth/me", { username, password });
+const fetchOwnProfile = async (): Promise<Profile> => {
+  const response = await api.get("/auth/me");
   return response.data;
 };
 const loginUser = async (
@@ -458,4 +455,4 @@ export { create_invoice };
 export { getMonthlyInvoiceSummary };
 export { fetchCurrencies };
 export { trackResultSuggestionUse };
-export { updateOwnAccount };
+export { fetchOwnProfile };

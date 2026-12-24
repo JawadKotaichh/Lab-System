@@ -512,10 +512,14 @@ export type AuthUser = {
   role: Role;
 };
 
-export type CreatePatientAccountProps = {
-  user_id: string;
-  username: string;
-  password: string;
+export type Profile = {
+  role: Role;
+  name?: string | null;
+  username?: string;
+  date_of_birth?: string;
+  gender?: string;
+  phone_number?: string;
+  insurance_company_name?: string | null;
 };
 
 // financial transactions
