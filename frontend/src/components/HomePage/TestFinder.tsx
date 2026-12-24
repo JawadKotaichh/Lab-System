@@ -3,6 +3,7 @@ import { primaryButtonStyle, secondaryButtonStyle } from "../ActionButton";
 import { Icon } from "./HomeArt";
 import { homeText, type Lang } from "./homeContent";
 import { arabicName, fetchCatalog, searchable, searchCatalog, starterCatalog, type CatalogItem } from "./testCatalog";
+import WhatsAppButton from "./WhatsAppButton";
 
 const FIRST_ITEMS = 6;
 
@@ -96,8 +97,8 @@ export default function TestFinder({ lang, askUrl }: { lang: Lang; askUrl: strin
         )}
       </div>
       <div className="home-ask">
-        <p>{text.askTitle}</p>
-        <a href={askUrl} className={`${secondaryButtonStyle} text-lg!`}><Icon name="whatsapp" />{text.ask}</a>
+        <p>{text.ask}</p>
+        <WhatsAppButton href={askUrl} />
       </div>
     </div>
   );

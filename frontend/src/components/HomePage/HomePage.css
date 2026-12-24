@@ -144,7 +144,7 @@
 .home-tiles {
   display: grid;
   flex: 1 1 100%;
-  grid-template-columns: 1.25fr 1fr 1fr 1.15fr;
+  grid-template-columns: 1.25fr auto 1fr 1.15fr;
   gap: 16px;
 }
 
@@ -168,6 +168,26 @@
 .home-tile-hint {
   font-size: 15px;
   font-weight: 400;
+}
+
+/* The official WhatsApp picture keeps its own size and colours. */
+.home-whatsapp {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+}
+
+.home-whatsapp:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.home-whatsapp img {
+  width: 207px;
+  max-width: none;
+  height: 48px;
 }
 
 /* Test finder */
@@ -652,8 +672,14 @@
   }
 
   .home-tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+  }
+
+  .home-tiles .home-whatsapp {
+    grid-column: 1 / -1;
+    order: 1;
+    margin-top: 6px;
   }
 
   .home .home-tile {
