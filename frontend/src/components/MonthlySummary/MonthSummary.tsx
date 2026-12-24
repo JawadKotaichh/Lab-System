@@ -18,15 +18,10 @@ import type {
   insuranceCompanyParams,
   monthlySummaryInvoicesParams,
 } from "../types";
-import { fetchAllInsuranceCompanies } from "../utils";
+import { fetchAllInsuranceCompanies, localToday } from "../utils";
 import { useNavigate } from "react-router-dom";
 import LoadingPage from "../LoadingPage/LoadingPage";
 import { getApiErrorMessage } from "../../api";
-
-const localToday = () => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-};
 
 const MonthSummary = () => {
   const [data, setData] = useState<monthlySummaryInvoicesParams>({

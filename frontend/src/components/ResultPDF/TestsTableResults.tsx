@@ -101,7 +101,7 @@ const TestsTableResults = ({
                       <Text style={styles.tableCellText}>
                         {t.prev_result}{" "}
                         {t.prev_date
-                          ? new Date(t.prev_date).toISOString().split("T")[0]
+                          ? t.prev_date.split("T")[0]
                           : null}
                       </Text>
                     </View>
@@ -189,9 +189,7 @@ const TestsTableResults = ({
                           <Text style={styles.tableCellText}>
                             {t.prev_result}{" "}
                             {t.prev_date
-                              ? new Date(t.prev_date)
-                                  .toISOString()
-                                  .split("T")[0]
+                              ? t.prev_date.split("T")[0]
                               : null}
                           </Text>
                         </View>

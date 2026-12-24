@@ -10,7 +10,7 @@ import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/re
 import { CheckCircle2, Circle } from "lucide-react";
 import api, { getApiErrorMessage } from "../../api";
 import type { fetchedInvoiceData, labPanel, labTest, patientPanelResult, patientTestResult, resultListData, updateInvoiceData } from "../types";
-import { fetchVisitEditor, fetchResultList } from "../utils";
+import { fetchVisitEditor, fetchResultList, localToday } from "../utils";
 import PatientInfo from "./PatientInfo";
 import Prices, { invoiceNet } from "./Prices";
 import TestResultsList, { type ResultTarget } from "./TestResultsList";
@@ -19,6 +19,7 @@ import LabPanelsTable from "./LabPanelsTable";
 import LoadingPage from "../LoadingPage/LoadingPage";
 import SaveFeedback, { type SaveState } from "./SaveFeedback";
 import Pagination from "../Pagination";
+import TableBox from "../TableBox";
 
 type Source = { results: resultListData; invoice: fetchedInvoiceData };
 export type VisitEdits = {
@@ -107,6 +108,19 @@ export function editsFrom(source: Source): VisitEdits {
       .filter(item => panelIds.has(item.panel_id))
       .map(item => [item.panel_id, String(item.new_price)])),
   };
+}
+const resultValues = (edits: VisitEdits) => new Map([
+  ...edits.tests.map(test => ({ test, panelId: "" })),
+  ...edits.panels.flatMap(panel => panel.list_of_test_results.map(test => ({ test, panelId: panel.lab_panel_id }))),
+].map(({ test, panelId }) => [`${panelId}|${test.lab_test_type_id}`, test.result.trim().toLowerCase()]));
+// The report date follows the last day a result was entered or changed, unless it was set by hand.
+// Leaving a result box can fix its capitals and spaces, so those alone do not count as a change.
+export function withReportDate(source: Source, edits: VisitEdits): VisitEdits {
+  const saved = editsFrom(source);
+  if (edits.reportDate !== saved.reportDate) return edits;
+  const savedValues = resultValues(saved);
+  const entered = [...resultValues(edits)].some(([key, value]) => value && value !== savedValues.get(key));
+  return entered ? { ...edits, reportDate: localToday() } : edits;
 }
 export function editSignature(edits: VisitEdits): string {
   const numeric = (value: string) => value.trim() !== "" && Number.isFinite(Number(value)) ? Number(value) : value;
@@ -312,9 +326,11 @@ export default function EditVisitPage() {
     if (!dirty) { setFeedback({ status: "saved", message: "No unsaved changes" }); return true; }
     const invalid = validateVisitEdits(baseline.current, edits);
     if (invalid) { setFeedback({ status: "error", message: invalid }); return false; }
+    const toSave = withReportDate(baseline.current, edits);
+    setEdits(toSave);
     savingRef.current = true; setSaving(true); setFeedback({ status: "saving", message: "Saving changes…" });
     try {
-      const data = await saveVisitEdits(visit_id, baseline.current, clone(edits));
+      const data = await saveVisitEdits(visit_id, baseline.current, clone(toSave));
       baseline.current = data; setSource(data); setEdits(editsFrom(data));
       setFeedback({ status: "saved", message: "All changes saved" }); return true;
     } catch (e) {
@@ -361,7 +377,7 @@ export default function EditVisitPage() {
         onResetTotal={() => change(p => ({ ...p, finalTotal: undefined, adjustment: "0" }))}
         onPaidChange={paid => change(p => ({ ...p, paid }))} />
       <div className="mt-6 flex gap-3"><ActionButton type="button" onClick={() => setShowTests(true)} variant="secondary" icon={AddActionIcon}>Add test result</ActionButton><ActionButton type="button" onClick={() => setShowPanels(true)} variant="secondary" icon={AddActionIcon}>Add lab panel</ActionButton></div>
-      <TestResultsList validation={validation} panelResults={resultPage.panels} standAloneTestResults={resultPage.tests}
+      <TableBox><TestResultsList validation={validation} panelResults={resultPage.panels} standAloneTestResults={resultPage.tests}
         priceDrafts={edits.prices} updatedInvoiceData={invoice}
         panelPriceDrafts={edits.panelPrices}
         onPanelPriceChange={(id, value) => change(p => ({ ...p, panelPrices: { ...p.panelPrices, [id]: value } }))}
@@ -372,7 +388,7 @@ export default function EditVisitPage() {
           delete panelPrices[id];
           return { ...p, panelPrices, panels: p.panels.filter(panel => panel.lab_panel_id !== id) };
         })}
-        onResultChange={(target, value) => change(previous => updateVisitResult(previous, target, value))} />
+        onResultChange={(target, value) => change(previous => updateVisitResult(previous, target, value))} /></TableBox>
       <Pagination currentPage={resultPage.pageIndex + 1} totalPages={resultPage.totalPages} pageSize={pagination.pageSize} TotalNumberOfPaginatedItems={resultPage.total} setCurrentPage={page => setPagination(p => ({ ...p, pageIndex: page - 1 }))} setPageSize={size => setPagination({ pageIndex: 0, pageSize: size })} />
     </fieldset>
     {showTests && <AddTestResultTable onSelectTest={addTest} showTestsTable showAdd visit_id={visit_id} error={error} addError={error} setError={setError} setAddError={setError} setShowTestsTable={setShowTests} existingLabTestTypeIds={allIds} standAloneTestResults={edits.tests} panelResults={edits.panels} setStandAloneTestResults={() => {}} setPanelResults={() => {}} refreshResults={async () => {}} markExistingLabTestIdsDirty={() => {}} setUpdatedInvoiceData={() => {}} setCurrency={() => {}} />}

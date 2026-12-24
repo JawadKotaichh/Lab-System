@@ -145,8 +145,8 @@ function HomePage({ lang }: { lang: Lang }) {
             <nav dir={isArabic ? "rtl" : "ltr"} className="hidden items-center gap-2 lg:flex">
               {Object.entries(text.nav).map(([id, label]) => <a key={id} href={`#${id}`} className={`${navLinkStyle} whitespace-nowrap`}>{label}</a>)}
             </nav>
-            <Link to={isArabic ? "/en" : "/"} lang={isArabic ? "en" : "ar"} className={secondaryButton}>{text.otherLanguage}</Link>
-            <a href={LOGIN_PATH} className={`${primaryButton} whitespace-nowrap`}>{text.signIn}</a>
+            <Link to={isArabic ? "/en" : "/"} lang={isArabic ? "en" : "ar"} className={`${secondaryButton} max-[360px]:px-2`}>{text.otherLanguage}</Link>
+            <a href={LOGIN_PATH} className={`${primaryButton} whitespace-nowrap max-[360px]:px-2`}>{text.signIn}</a>
           </div>
         </div>
       </header>

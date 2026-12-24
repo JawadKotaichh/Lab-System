@@ -131,7 +131,7 @@ const FinancialTransactionsTable: React.FC = () => {
 
   return (
     <div className="p-8 bg-white">
-      <div className="flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <h1 className={pageListTitle}>Financial Transactions</h1>
         <PlusButtonMenu variant="toolbar" actions={plusActions} />
         <button

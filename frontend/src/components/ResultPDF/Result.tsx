@@ -43,7 +43,7 @@ const ResultPdf: React.FC<visitResultData> = ({
               <View style={styles.patientInfoPair}>
                 <Text style={styles.patientLabel}>Exam Date:</Text>
                 <Text style={styles.patientValue}>
-                  {visit_date.toISOString().split("T")[0]}
+                  {visit_date.split("T")[0]}
                 </Text>
               </View>
             </View>
@@ -57,7 +57,7 @@ const ResultPdf: React.FC<visitResultData> = ({
               <View style={styles.patientInfoPair}>
                 <Text style={styles.patientLabel}>Report Date:</Text>
                 <Text style={styles.patientValue}>
-                  {report_date.toISOString().split("T")[0]}
+                  {report_date.split("T")[0]}
                 </Text>
               </View>
             </View>

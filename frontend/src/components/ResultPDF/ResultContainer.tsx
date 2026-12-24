@@ -22,8 +22,8 @@ export default function ResultContainer() {
     patientPanelResult[]
   >([]);
   const [patient, setPatient] = useState<patientInfo>();
-  const [visitDate, setVisitDate] = useState<Date>(new Date());
-  const [reportDate, setReportDate] = useState<Date>(new Date());
+  const [visitDate, setVisitDate] = useState("");
+  const [reportDate, setReportDate] = useState("");
 
   const [error, setError] = useState<string>("");
   const version = useRef(0);
@@ -51,8 +51,8 @@ export default function ResultContainer() {
         setPatient(data.patient);
         setListOfSandAloneTestResults(data.list_of_standalone_test_results);
         setListOfPanelResults(data.list_of_panel_results);
-        setVisitDate(new Date(data.visit_date));
-        setReportDate(new Date(data.report_date));
+        setVisitDate(data.visit_date);
+        setReportDate(data.report_date);
         setLoading(false);
       })
       .catch((err) => {

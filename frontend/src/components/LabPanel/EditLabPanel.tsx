@@ -28,6 +28,7 @@ import {
 import Pagination from "../Pagination";
 import renderNormalValue from "../renderNormalValue";
 import AddTestToPanelTable from "./AddTestToPanelTable";
+import TableBox from "../TableBox";
 import LoadingPage from "../LoadingPage/LoadingPage";
 
 interface EditLabPanelProps {
@@ -123,7 +124,7 @@ const EditLabPanel: React.FC<EditLabPanelProps> = ({ title }) => {
     if (!lab_panel_id) return;
 
     try {
-      await api.put(`${labPanelApiURL}/${lab_panel_id}`, {
+      await api.put(`${labPanelApiURL}${lab_panel_id}`, {
         list_of_test_type_ids: nextIds,
       });
     } catch (err: unknown) {
@@ -182,7 +183,7 @@ const EditLabPanel: React.FC<EditLabPanelProps> = ({ title }) => {
     setSaving(true);
     try {
       if (lab_panel_id) {
-        await api.put(`${labPanelApiURL}/${lab_panel_id}`, {
+        await api.put(`${labPanelApiURL}${lab_panel_id}`, {
           panel_name: data.lab_panel.panel_name,
           nssf_id: data.lab_panel.nssf_id,
           lab_panel_price: data.lab_panel.lab_panel_price,
@@ -282,50 +283,52 @@ const EditLabPanel: React.FC<EditLabPanelProps> = ({ title }) => {
 
       <FieldError validation={validation} name="tests" />
       {data.lab_panel.lab_tests.length > 0 && (
-        <table className="overflow-y-auto border rounded-b-sm w-full table-auto bg-white rounded shadow text-center mt-5">
-          <thead>
-            <tr>
-              <th className={tableItemPanel}>Nssf ID</th>
-              <th className={tableItemPanel}>Lab Test</th>
-              <th className={tableItemPanel}>Category</th>
-              <th className={tableItemPanel}>Unit</th>
-              <th className={tableItemPanel}>L</th>
-              <th className={tableItemPanel}>Normal Value</th>
-              <th className={tableItemPanel}>Edit</th>
-              <th className={tableItemPanel}>Remove</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.lab_panel.lab_tests.map((t) => {
-              return (
-                <tr key={t.lab_test_id}>
-                  <td className={tableItem}>{t.nssf_id}</td>
-                  <td className={tableItem}>{t.name}</td>
-                  <td className={tableItem}>{t.lab_test_category_name}</td>
-                  <td className={tableItem}>{t.unit}</td>
-                  <td className={tableItem}>{t.price}</td>
-                  <td className={tableItem}>
-                    {t.normal_value_list?.length ? (
-                      t.normal_value_list.map((nv, i) => (
-                        <div key={i}>{renderNormalValue(nv)}</div>
-                      ))
-                    ) : (
-                      <span className="text-gray-400">—</span>
-                    )}
-                  </td>
-                  <td className={tableItem}>
-                    <ActionButton onClick={() => handleEditTest(t.lab_test_id)} variant="primary" icon={EditActionIcon}>
-                      Edit
-                    </ActionButton>
-                  </td>
-                  <td className={tableItem}>
-                    <ActionButton onClick={() => handleRemoveLabTest(t.lab_test_id)} aria-label={`Remove ${t.name} from panel`} variant="remove" icon={RemoveActionIcon}></ActionButton>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <TableBox>
+          <table className="overflow-y-auto border rounded-b-sm w-full table-auto bg-white rounded shadow text-center mt-5">
+            <thead>
+              <tr>
+                <th className={tableItemPanel}>Nssf ID</th>
+                <th className={tableItemPanel}>Lab Test</th>
+                <th className={tableItemPanel}>Category</th>
+                <th className={tableItemPanel}>Unit</th>
+                <th className={tableItemPanel}>L</th>
+                <th className={tableItemPanel}>Normal Value</th>
+                <th className={tableItemPanel}>Edit</th>
+                <th className={tableItemPanel}>Remove</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.lab_panel.lab_tests.map((t) => {
+                return (
+                  <tr key={t.lab_test_id}>
+                    <td className={tableItem}>{t.nssf_id}</td>
+                    <td className={tableItem}>{t.name}</td>
+                    <td className={tableItem}>{t.lab_test_category_name}</td>
+                    <td className={tableItem}>{t.unit}</td>
+                    <td className={tableItem}>{t.price}</td>
+                    <td className={tableItem}>
+                      {t.normal_value_list?.length ? (
+                        t.normal_value_list.map((nv, i) => (
+                          <div key={i}>{renderNormalValue(nv)}</div>
+                        ))
+                      ) : (
+                        <span className="text-gray-400">—</span>
+                      )}
+                    </td>
+                    <td className={tableItem}>
+                      <ActionButton onClick={() => handleEditTest(t.lab_test_id)} variant="primary" icon={EditActionIcon}>
+                        Edit
+                      </ActionButton>
+                    </td>
+                    <td className={tableItem}>
+                      <ActionButton onClick={() => handleRemoveLabTest(t.lab_test_id)} aria-label={`Remove ${t.name} from panel`} variant="remove" icon={RemoveActionIcon}></ActionButton>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </TableBox>
       )}
 
       <AddTestToPanelTable

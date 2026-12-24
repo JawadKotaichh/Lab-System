@@ -96,7 +96,7 @@ export type patientTestResult = {
   lab_test_type_id: string;
   result: string;
   prev_result?: string;
-  prev_date?: Date;
+  prev_date?: string;
 };
 
 export type patientPanelResult = {
@@ -116,8 +116,8 @@ export type paginatedMixedVisitResults = {
   total_pages: number;
 };
 export type resultListData = {
-  visit_date: Date;
-  report_date: Date;
+  visit_date: string;
+  report_date: string;
   patient: patientInfo;
   visit_id: string;
   list_of_standalone_test_results: patientTestResult[];
@@ -187,8 +187,8 @@ export type updateInvoiceData = {
 export type visitResultData = {
   list_of_standalone_test_results: patientTestResult[];
   patient: patientInfo;
-  visit_date: Date;
-  report_date: Date;
+  visit_date: string;
+  report_date: string;
   list_of_panel_results: patientPanelResult[];
   showSignature?: boolean;
 };
@@ -512,10 +512,14 @@ export type AuthUser = {
   role: Role;
 };
 
-export type CreatePatientAccountProps = {
-  user_id: string;
-  username: string;
-  password: string;
+export type Profile = {
+  role: Role;
+  name?: string | null;
+  username?: string;
+  date_of_birth?: string;
+  gender?: string;
+  phone_number?: string;
+  insurance_company_name?: string | null;
 };
 
 // financial transactions

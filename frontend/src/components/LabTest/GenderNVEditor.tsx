@@ -30,7 +30,7 @@ const GenderNVEditor: React.FC<{
       <div className="flex items-center gap-2">
         <label className="text-sm w-28">Type</label>
         <select
-          className="border rounded px-2 py-1"
+          className="min-w-0 border rounded px-2 py-1"
           value={t}
           onChange={(e) => swap(e.target.value as GenderType)}
         >
@@ -46,7 +46,7 @@ const GenderNVEditor: React.FC<{
       <div className="flex items-center gap-2">
         <label className="text-sm w-28">Description</label>
         <input
-          className="flex-1 border rounded px-2 py-1"
+          className="min-w-0 flex-1 border rounded px-2 py-1"
           value={value.description ?? ""}
           onChange={(e) => onChange({ ...value, description: e.target.value })}
           placeholder="(optional)"
@@ -57,7 +57,7 @@ const GenderNVEditor: React.FC<{
         <div className="flex items-center gap-2">
           <label className="text-sm w-28">Lower bound</label>
           <FractionInput
-            className="flex-1 border rounded px-2 py-1"
+            className="min-w-0 flex-1 border rounded px-2 py-1"
             value={value.lower_bound_value}
             onChange={(next) =>
               onChange({ ...value, lower_bound_value: next })
@@ -70,7 +70,7 @@ const GenderNVEditor: React.FC<{
         <div className="flex items-center gap-2">
           <label className="text-sm w-28">Upper bound</label>
           <FractionInput
-            className="flex-1 border rounded px-2 py-1"
+            className="min-w-0 flex-1 border rounded px-2 py-1"
             value={
               (value as upper_bound_only | upper_and_lower_bound_only)
                 .upper_bound_value
@@ -89,7 +89,7 @@ const GenderNVEditor: React.FC<{
         <div className="flex items-center gap-2">
           <label className="text-sm w-28">Normal value</label>
           <select
-            className="border rounded px-2 py-1"
+            className="min-w-0 border rounded px-2 py-1"
             value={value.normal_value}
             onChange={(e) =>
               onChange({ ...value, normal_value: e.target.value })

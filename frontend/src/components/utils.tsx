@@ -2,7 +2,7 @@ import { referenceData } from "../referenceCache";
 import type {
   CreateLabPanelParams,
   CreateLabTestParams,
-  CreatePatientAccountProps,
+  Profile,
   fetchedInvoiceData,
   VisitEditorData,
   fetchUserResponse,
@@ -195,14 +195,14 @@ const fetchLabTest = async (
 const fetchLabPanel = async (
   lab_panel_id: string,
 ): Promise<CreateLabPanelParams> => {
-  const url = `${labPanelApiURL}/${lab_panel_id}/test_ids`;
+  const url = `${labPanelApiURL}${lab_panel_id}/test_ids`;
   const response = await api.get(url);
   return response.data;
 };
 const fetchLabPanelWithTests = async (
   lab_panel_id: string,
 ): Promise<labPanelsWithIdsList> => {
-  const url = `${labPanelApiURL}/${lab_panel_id}/test_types`;
+  const url = `${labPanelApiURL}${lab_panel_id}/test_types`;
   const response = await api.get(url);
   return response.data;
 };
@@ -213,7 +213,7 @@ const fetchLabPanelsPaginated = async (
   filters: labPanelFilter = {},
   signal?: AbortSignal,
 ): Promise<paginatedlabPanel> => {
-  const url = `${labPanelApiURL}/page/${page_size}/${page_number}`;
+  const url = `${labPanelApiURL}page/${page_size}/${page_number}`;
   const response = await api.get(url, { params: filters, signal });
   return response.data;
 };
@@ -256,6 +256,11 @@ const fetchLabTestCategory = async (
     `${labTestCategoryApiURL}${lab_test_category_id}`,
   );
   return response.data;
+};
+
+export const localToday = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 };
 
 export const createVisit = (patientId: string) => {
@@ -346,11 +351,8 @@ const fetchVisitsPaginated = async (
   const response = await api.get(url, { params: filters, signal });
   return response.data;
 };
-const updateOwnAccount = async (
-  username: string,
-  password: string,
-): Promise<Pick<CreatePatientAccountProps, "username"> & { ok: boolean }> => {
-  const response = await api.put("/auth/me", { username, password });
+const fetchOwnProfile = async (): Promise<Profile> => {
+  const response = await api.get("/auth/me");
   return response.data;
 };
 const loginUser = async (
@@ -453,4 +455,4 @@ export { create_invoice };
 export { getMonthlyInvoiceSummary };
 export { fetchCurrencies };
 export { trackResultSuggestionUse };
-export { updateOwnAccount };
+export { fetchOwnProfile };

@@ -65,6 +65,7 @@ class Patient(Document):
 
 
 class Admin(Document):
+    name: Optional[str] = None
     username: str = Field(...)
     password_hashed: str = Field(...)
     is_active: bool = Field(...)
