@@ -1,8 +1,6 @@
 import { useEffect } from "react";
 import { Link, Navigate } from "react-router-dom";
-import emblem from "../../assets/home/emblem.webp";
-import receptionPhoto from "../../assets/home/reception.webp";
-import dentalPhoto from "../../assets/home/dental.webp";
+import { baseURLL } from "../../api";
 import { Icon, TubeRack, type IconName } from "./HomeArt";
 import { homeText, type Lang } from "./homeContent";
 import TestFinder from "./TestFinder";
@@ -136,7 +134,7 @@ function HomePage({ lang }: { lang: Lang }) {
       <header className="home-header">
         <div className="home-wrap">
           <a href="#top" className="home-brand" aria-label={text.shortName}>
-            <img src={emblem} alt="" width="45" height="56" />
+            <img src={`${baseURLL}/branding/home_emblem`} alt="" width="45" height="56" />
             <span>{text.shortName}</span>
           </a>
           <nav className="home-nav">
@@ -189,7 +187,7 @@ function HomePage({ lang }: { lang: Lang }) {
             <p>{text.clinics.intro}</p>
             <div className="home-clinics-columns">
               <div className="home-dental">
-                <img src={dentalPhoto} alt={text.clinics.dentalAlt} width="1110" height="813" loading="lazy" />
+                <img src={`${baseURLL}/branding/home_dental`} alt={text.clinics.dentalAlt} width="1110" height="813" loading="lazy" />
                 <h3>{text.clinics.dental}</h3>
                 <p>{text.clinics.dentalServices}</p>
               </div>
@@ -207,7 +205,7 @@ function HomePage({ lang }: { lang: Lang }) {
         </section>
 
         <section className="home-wrap home-section home-steps">
-          <img src={receptionPhoto} alt={text.steps.photoAlt} width="752" height="422" loading="lazy" />
+          <img src={`${baseURLL}/branding/home_reception`} alt={text.steps.photoAlt} width="752" height="422" loading="lazy" />
           <div>
             <h2>{text.steps.title}</h2>
             <ol>

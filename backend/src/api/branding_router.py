@@ -10,6 +10,8 @@ ASSETS = {
     "logo": "logo.png", "lab_header": "lab_header.png", "signature": "signature.png",
     "lab_signature": "Lab Signature.png", "lab_address": "lab_address.png",
     "result_background": "background result.png",
+    "home_emblem": "home_emblem.webp", "home_reception": "home_reception.webp",
+    "home_dental": "home_dental.webp",
 }
 
 
@@ -39,7 +41,8 @@ def versioned_asset(asset: str, version: str, request: Request):
     tags = [item.strip().removeprefix("W/") for item in request.headers.get("if-none-match", "").split(",")]
     if etag in tags or "*" in tags:
         return Response(status_code=304, headers=headers)
-    return FileResponse(path, media_type="image/png", headers=headers)
+    media_type = "image/webp" if path.suffix == ".webp" else "image/png"
+    return FileResponse(path, media_type=media_type, headers=headers)
 
 
 @router.get("/branding/{asset}")
