@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { baseURLL } from "../../api";
 import { navLinkStyle, primaryButtonStyle, secondaryButtonStyle } from "../ActionButton";
@@ -121,7 +121,9 @@ function ActionTile({ href, icon, label, hint, primary }: {
 function HomePage({ lang }: { lang: Lang }) {
   const text = homeText[lang];
   const isArabic = lang === "ar";
-  const { isOpen, label: openingLabel } = openingStatus(new Date(), text.hours);
+  // The page is written when the website is built, so the visitor's browser fills this in.
+  const [opening, setOpening] = useState<ReturnType<typeof openingStatus>>();
+  useEffect(() => setOpening(openingStatus(new Date(), text.hours)), [text]);
   usePageDetails(lang);
 
   return (
@@ -143,7 +145,7 @@ function HomePage({ lang }: { lang: Lang }) {
               {Object.entries(text.nav).map(([id, label]) => <a key={id} href={`#${id}`} className={`${navLinkStyle} whitespace-nowrap`}>{label}</a>)}
             </nav>
             <Link to={isArabic ? "/en" : "/"} lang={isArabic ? "en" : "ar"} className={secondaryButton}>{text.otherLanguage}</Link>
-            <a href={LOGIN_PATH} className={`${primaryButton} whitespace-nowrap`}>{text.results}</a>
+            <a href={LOGIN_PATH} className={`${primaryButton} whitespace-nowrap`}>{text.signIn}</a>
           </div>
         </div>
       </header>
@@ -153,7 +155,7 @@ function HomePage({ lang }: { lang: Lang }) {
           <div className="home-wrap">
             <div className="home-intro">
               <h1>{text.centerName}</h1>
-              <p className={`home-status${isOpen ? " home-status-open" : ""}`}>{openingLabel}</p>
+              <p className={`home-status${opening?.isOpen ? " home-status-open" : ""}`}>{opening?.label ?? "\u00a0"}</p>
               <div className="home-parts">
                 <a href="#tests" className={secondaryButton}><Icon name="laboratory" />{text.nav.tests}</a>
                 <a href="#clinics" className={secondaryButton}><Icon name="clinics" />{text.nav.clinics}</a>
