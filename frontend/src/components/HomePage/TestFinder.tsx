@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { primaryButtonStyle, secondaryButtonStyle } from "../ActionButton";
 import { Icon } from "./HomeArt";
 import { homeText, type Lang } from "./homeContent";
 import { arabicName, fetchCatalog, searchable, searchCatalog, starterCatalog, type CatalogItem } from "./testCatalog";
@@ -55,7 +56,7 @@ function CatalogList({ items, lang }: { items: CatalogItem[]; lang: Lang }) {
         {(showAll ? items : items.slice(0, FIRST_ITEMS)).map((item, index) => <CatalogRow key={index} item={item} lang={lang} />)}
       </ul>
       {!showAll && items.length > FIRST_ITEMS && (
-        <button type="button" className="home-button" onClick={() => setShowAll(true)}>
+        <button type="button" className={`${primaryButtonStyle} my-3 text-base!`} onClick={() => setShowAll(true)}>
           {homeText[lang].finder.showAll} ({items.length})
         </button>
       )}
@@ -81,7 +82,8 @@ export default function TestFinder({ lang, askUrl }: { lang: Lang; askUrl: strin
       </div>
       <div className="home-common-tests">
         {text.commonTests.map(name => (
-          <button key={name} type="button" aria-pressed={search === name} onClick={() => setSearch(name)}>{name}</button>
+          <button key={name} type="button" aria-pressed={search === name}
+            className={`${search === name ? primaryButtonStyle : secondaryButtonStyle} text-base!`} onClick={() => setSearch(name)}>{name}</button>
         ))}
       </div>
       <div aria-live="polite">
@@ -95,7 +97,7 @@ export default function TestFinder({ lang, askUrl }: { lang: Lang; askUrl: strin
       </div>
       <div className="home-ask">
         <p>{text.askTitle}</p>
-        <a href={askUrl} className="home-ask-button"><Icon name="whatsapp" size={26} />{text.ask}</a>
+        <a href={askUrl} className={`${secondaryButtonStyle} text-lg!`}><Icon name="whatsapp" />{text.ask}</a>
       </div>
     </div>
   );

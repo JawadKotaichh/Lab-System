@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { baseURLL } from "../../api";
+import { navLinkStyle, primaryButtonStyle, secondaryButtonStyle } from "../ActionButton";
 import { Icon, TubeRack, type IconName } from "./HomeArt";
 import { homeText, type Lang } from "./homeContent";
 import TestFinder from "./TestFinder";
@@ -8,6 +9,8 @@ import "./HomePage.css";
 
 const SITE_URL = "https://www.alsahamed.com";
 const LOGIN_PATH = "/login";
+const primaryButton = `${primaryButtonStyle} text-lg!`;
+const secondaryButton = `${secondaryButtonStyle} text-lg!`;
 const LAB_PHONE = { href: "tel:+9615467663", label: "05/467663" };
 const MOBILE_PHONE = { href: "tel:+96181804702", label: "81/804702" };
 const EMAIL = "alsaha.med@hotmail.com";
@@ -15,7 +18,6 @@ const EMAIL = "alsaha.med@hotmail.com";
 const MAP_URL = "https://www.google.com/maps?cid=11455355606837344462";
 const FACEBOOK_URL = "https://www.facebook.com/p/Al-Saha-Medical-Centre-100057653040702/";
 const INSTAGRAM_URL = "https://www.instagram.com/alsaha_medicalcenter/";
-const FONTS_URL = "https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap";
 
 const whatsappUrl = (message?: string) =>
   `https://wa.me/96181804702${message ? `?text=${encodeURIComponent(message)}` : ""}`;
@@ -106,7 +108,7 @@ function ActionTile({ href, icon, label, hint, primary }: {
   primary?: boolean;
 }) {
   return (
-    <a href={href} className={`home-tile${primary ? " home-tile-primary" : ""}`}>
+    <a href={href} className={`home-tile ${primary ? primaryButtonStyle : secondaryButtonStyle}`}>
       <Icon name={icon} size={30} />
       <span>
         <span className="home-tile-label">{label}</span>
@@ -124,25 +126,24 @@ function HomePage({ lang }: { lang: Lang }) {
 
   return (
     <div className="home" id="top" lang={lang} dir={isArabic ? "rtl" : "ltr"}>
-      <link rel="stylesheet" href={FONTS_URL} />
       <link rel="canonical" href={`${SITE_URL}${isArabic ? "/" : "/en"}`} />
       <link rel="alternate" hrefLang="ar" href={`${SITE_URL}/`} />
       <link rel="alternate" hrefLang="en" href={`${SITE_URL}/en`} />
       <link rel="alternate" hrefLang="x-default" href={`${SITE_URL}/`} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: labDetails }} />
 
-      <header className="home-header">
-        <div className="home-wrap">
-          <a href="#top" className="home-brand" aria-label={text.shortName}>
-            <img src={`${baseURLL}/branding/home_emblem`} alt="" width="45" height="56" />
-            <span>{text.shortName}</span>
+      {/* Same bar as the signed-in pages. The logo stays on the left in both languages. */}
+      <header dir="ltr" className="sticky top-0 z-10 w-full border-b border-black bg-white shadow">
+        <div className="flex h-20 items-center justify-between gap-3 px-4">
+          <a href="#top" aria-label={text.shortName} className="shrink-0">
+            <img src={`${baseURLL}/branding/logo`} alt="" className="h-18 w-auto" />
           </a>
-          <nav className="home-nav">
-            {Object.entries(text.nav).map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
-          </nav>
-          <div className="home-header-actions">
-            <Link to={isArabic ? "/en" : "/"} lang={isArabic ? "en" : "ar"} className="home-language">{text.otherLanguage}</Link>
-            <a href={LOGIN_PATH} className="home-button">{text.results}</a>
+          <div className="flex items-center gap-3 xl:gap-6">
+            <nav dir={isArabic ? "rtl" : "ltr"} className="hidden items-center gap-2 lg:flex">
+              {Object.entries(text.nav).map(([id, label]) => <a key={id} href={`#${id}`} className={`${navLinkStyle} whitespace-nowrap`}>{label}</a>)}
+            </nav>
+            <Link to={isArabic ? "/en" : "/"} lang={isArabic ? "en" : "ar"} className={secondaryButton}>{text.otherLanguage}</Link>
+            <a href={LOGIN_PATH} className={`${primaryButton} whitespace-nowrap`}>{text.results}</a>
           </div>
         </div>
       </header>
@@ -152,11 +153,10 @@ function HomePage({ lang }: { lang: Lang }) {
           <div className="home-wrap">
             <div className="home-intro">
               <h1>{text.centerName}</h1>
-              <p className="home-lead">{text.lead}</p>
               <p className={`home-status${isOpen ? " home-status-open" : ""}`}>{openingLabel}</p>
               <div className="home-parts">
-                <a href="#tests"><Icon name="laboratory" size={26} />{text.nav.tests}</a>
-                <a href="#clinics"><Icon name="clinics" size={26} />{text.nav.clinics}</a>
+                <a href="#tests" className={secondaryButton}><Icon name="laboratory" />{text.nav.tests}</a>
+                <a href="#clinics" className={secondaryButton}><Icon name="clinics" />{text.nav.clinics}</a>
               </div>
             </div>
             <div className="home-rack"><TubeRack /></div>
@@ -177,7 +177,7 @@ function HomePage({ lang }: { lang: Lang }) {
               <h2>{text.homeVisit.title}</h2>
               <p>{text.homeVisit.text}</p>
             </div>
-            <a href={whatsappUrl(text.homeVisit.message)} className="home-button home-button-light">{text.homeVisit.button}</a>
+            <a href={whatsappUrl(text.homeVisit.message)} className={primaryButton}>{text.homeVisit.button}</a>
           </div>
         </section>
 
@@ -198,7 +198,7 @@ function HomePage({ lang }: { lang: Lang }) {
                     <ul>{group.items.map(item => <li key={item}>{item}</li>)}</ul>
                   </div>
                 ))}
-                <a href={whatsappUrl(text.clinics.message)} className="home-button">{text.clinics.button}</a>
+                <a href={whatsappUrl(text.clinics.message)} className={primaryButton}>{text.clinics.button}</a>
               </div>
             </div>
           </div>
@@ -267,7 +267,7 @@ function HomePage({ lang }: { lang: Lang }) {
             </div>
             <div className="home-map">
               <Icon name="location" size={64} />
-              <a href={MAP_URL} className="home-button home-button-light">{text.contact.map}</a>
+              <a href={MAP_URL} className={primaryButton}>{text.contact.map}</a>
             </div>
           </div>
         </section>

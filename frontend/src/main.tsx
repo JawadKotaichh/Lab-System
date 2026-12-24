@@ -1,6 +1,7 @@
 import React, { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import "./App.css";
 import HomeRoute from "./components/HomePage/HomePage";
 
 // Home page visitors do not download the staff and patient system.

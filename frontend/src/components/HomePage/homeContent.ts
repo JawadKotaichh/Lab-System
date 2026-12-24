@@ -14,7 +14,6 @@ const ar = {
     questions: "أسئلة شائعة",
     contact: "اتصل بنا",
   },
-  lead: "تحاليلك وطبيبك في مركز واحد في الكفاءات.",
   hours: {
     openUntil: "مفتوح الآن حتى",
     closedOpens: "مغلق الآن. نفتح",
@@ -36,7 +35,7 @@ const ar = {
     title: "ابحث عن تحليلك",
     intro: "اكتب اسم التحليل كما هو في طلب الطبيب.",
     placeholder: "اسم التحليل",
-    commonTests: ["CBC", "سكر الدم", "الكولسترول", "الغدة الدرقية", "فحص الحمل", "فحص البول"],
+    commonTests: ["تعداد الدم الكامل", "سكر الدم", "الكولسترول", "الغدة الدرقية", "فحص الحمل", "فحص البول"],
     loading: "نبحث في قائمة المختبر الكاملة…",
     nothingFound: "لم نجد هذا الاسم. قد يكون التحليل متوفراً باسم آخر، فاسألنا على واتساب.",
     panel: "مجموعة تحاليل",
@@ -146,7 +145,6 @@ const en: typeof ar = {
     questions: "Questions",
     contact: "Contact",
   },
-  lead: "Your lab tests and your doctor in one centre in Al Kafaat.",
   hours: {
     openUntil: "Open now until",
     closedOpens: "Closed. Opens",

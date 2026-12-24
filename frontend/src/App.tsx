@@ -1,4 +1,4 @@
-import { secondaryButtonStyle } from "./components/ActionButton";
+import { navLinkStyle, secondaryButtonStyle } from "./components/ActionButton";
 import React, { lazy, useEffect, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 import {
@@ -11,7 +11,6 @@ import {
   useNavigate,
   useLocation,
 } from "react-router-dom";
-import "./App.css";
 import MaintenanceMenu, { maintenanceNavItems } from "./components/MaintenanceMenu";
 import EditPatientPage from "./components/Patients/EditPatient";
 import EditVisitPage from "./components/EditVisitPage/EditVisitPage";
@@ -133,8 +132,6 @@ const App: React.FC = () => {
   const navigate = useNavigate();
   const activeClass =
     "inline-flex min-h-10 items-center px-4 py-2 rounded-lg text-lg font-medium text-white bg-blue-600 transition";
-  const inactiveClass =
-    "inline-flex min-h-10 items-center px-4 py-2 rounded-lg text-lg font-medium text-blue-700 hover:text-white hover:bg-blue-600 transition";
   const logoutButtonStyle = `${secondaryButtonStyle} text-lg!`;
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -255,7 +252,7 @@ const App: React.FC = () => {
                   key={to}
                   to={to}
                   {...(end ? { end: true } : {})}
-                  className={({ isActive }) => `${(dynamic ? isOnEdit : isActive) ? activeClass : inactiveClass} whitespace-nowrap`}
+                  className={({ isActive }) => `${(dynamic ? isOnEdit : isActive) ? activeClass : navLinkStyle} whitespace-nowrap`}
                 >
                   {label}
                 </NavLink>
@@ -287,7 +284,7 @@ const App: React.FC = () => {
                   to={to}
                   {...(end ? { end: true } : {})}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={({ isActive }) => `flex min-h-11 items-center ${(dynamic ? isOnEdit : isActive) ? activeClass : inactiveClass}`}
+                  className={({ isActive }) => `flex min-h-11 items-center ${(dynamic ? isOnEdit : isActive) ? activeClass : navLinkStyle}`}
                 >
                   {label}
                 </NavLink>
@@ -297,7 +294,7 @@ const App: React.FC = () => {
                   <p className="px-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Maintenance</p>
                   {maintenanceNavItems.map(({ path, label }) => (
                     <NavLink key={path} to={path} onClick={() => setIsMobileMenuOpen(false)}
-                      className={({ isActive }) => `flex min-h-11 items-center ${isActive ? activeClass : inactiveClass}`}>
+                      className={({ isActive }) => `flex min-h-11 items-center ${isActive ? activeClass : navLinkStyle}`}>
                       {label}
                     </NavLink>
                   ))}
