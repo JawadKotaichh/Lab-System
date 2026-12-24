@@ -82,7 +82,7 @@ const knownTests: KnownTest[] = [
   { name: "Stool Culture", ar: "زرع البراز" },
   { name: "Pus Culture", ar: "زرع القيح" },
   { name: "Gram Stain", ar: "صبغة غرام" },
-  { name: "Antibiograme (ATB)", ar: "اختبار المضادات الحيوية" },
+  { name: "Antibiotic Sensitivity Test Disk Method", ar: "اختبار الحساسية للمضادات الحيوية", isPanel: true, words: ["antibiogram"] },
   { name: "Urine Analysis", ar: "تحليل البول", isPanel: true, words: ["urine test", "فحص البول"] },
   { name: "Stool Analysis", ar: "تحليل البراز", words: ["stool test", "فحص البراز"] },
   { name: "Stool Occult Blood", ar: "الدم الخفي في البراز" },
