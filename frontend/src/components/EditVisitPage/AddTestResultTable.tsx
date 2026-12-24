@@ -208,8 +208,8 @@ const AddTestResultTable: React.FC<TestsList> = ({
       }
       aria-hidden={!showTestsTable}
     >
-      <div className="bg-white p-6 rounded shadow-lg w-[96vw] max-w-[96rem] max-h-[80vh] overflow-y-auto">
-        <div className="p-8 bg-white">
+      <div className="bg-white p-3 sm:p-6 rounded shadow-lg w-[96vw] max-w-[96rem] max-h-[80vh] overflow-y-auto">
+        <div className="p-1 sm:p-8 bg-white">
           {error && <div role="alert" className="my-3 rounded-lg border border-red-300 bg-red-50 p-3 text-red-800">{error}</div>}
           {addError && <div className="text-red-600">{addError}</div>}
 

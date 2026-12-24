@@ -282,8 +282,8 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
         <span>Show this test to patients on the home page</span>
       </label>
 
-      <div className={"mt-6 space-y-3"}>
-        <div className="flex items-center gap-2">
+      <div className="mt-6 max-w-full space-y-3 px-2 sm:px-0">
+        <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-lg font-semibold">Normal Values</h2>
           <select
             className="border rounded px-2 py-1"
@@ -311,13 +311,13 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
             return (
               <div
                 key={idx}
-                className="rounded-sm border p-5 shadow-lg shadow-blue-200 space-y-2"
+                className="rounded-sm border p-3 sm:p-5 shadow-lg shadow-blue-200 space-y-2"
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
                     <span className="text-sm font-medium">Type:</span>
                     <select
-                      className="border rounded px-2 py-1"
+                      className="min-w-0 border rounded px-2 py-1"
                       value={t}
                       onChange={(e) =>
                         replaceNV(
@@ -344,7 +344,7 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
                 <div className="flex items-center gap-2">
                   <label className="text-sm w-28">Description</label>
                   <input
-                    className="flex-1 border rounded px-2 py-1"
+                    className="min-w-0 flex-1 border rounded px-2 py-1"
                     value={nv.description ?? ""}
                     onChange={(e) =>
                       updateNV(idx, { description: e.target.value })
@@ -354,11 +354,11 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
                 </div>
 
                 {isUAndL(nv) && (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="flex items-center gap-2">
                       <label className="text-sm w-28">Lower bound</label>
                       <FractionInput
-                        className="flex-1 border rounded px-2 py-1"
+                        className="min-w-0 flex-1 border rounded px-2 py-1"
                         value={nv.lower_bound_value}
                         onChange={(next) =>
                           updateNV(idx, { lower_bound_value: next })
@@ -368,7 +368,7 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
                     <div className="flex items-center gap-2">
                       <label className="text-sm w-28">Upper bound</label>
                       <FractionInput
-                        className="flex-1 border rounded px-2 py-1"
+                        className="min-w-0 flex-1 border rounded px-2 py-1"
                         value={nv.upper_bound_value}
                         onChange={(next) =>
                           updateNV(idx, { upper_bound_value: next })
@@ -382,7 +382,7 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
                   <div className="flex items-center gap-2">
                     <label className="text-sm w-28">Upper bound</label>
                     <FractionInput
-                      className="flex-1 border rounded px-2 py-1"
+                      className="min-w-0 flex-1 border rounded px-2 py-1"
                       value={nv.upper_bound_value}
                       onChange={(next) =>
                         updateNV(idx, { upper_bound_value: next })
@@ -395,7 +395,7 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
                   <div className="flex items-center gap-2">
                     <label className="text-sm w-28">Lower bound</label>
                     <FractionInput
-                      className="flex-1 border rounded px-2 py-1"
+                      className="min-w-0 flex-1 border rounded px-2 py-1"
                       value={nv.lower_bound_value}
                       onChange={(next) =>
                         updateNV(idx, { lower_bound_value: next })
@@ -423,7 +423,7 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
 
                 {isByGender(nv) && (
                   <div className="space-y-3">
-                    <fieldset className="border rounded p-2">
+                    <fieldset className="min-w-0 border rounded p-2">
                       <legend className="px-1 text-sm font-semibold">
                         Male
                       </legend>
@@ -437,7 +437,7 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
                         }
                       />
                     </fieldset>
-                    <fieldset className="border rounded p-2">
+                    <fieldset className="min-w-0 border rounded p-2">
                       <legend className="px-1 text-sm font-semibold">
                         Female
                       </legend>

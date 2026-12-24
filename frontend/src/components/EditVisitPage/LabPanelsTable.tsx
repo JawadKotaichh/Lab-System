@@ -22,6 +22,7 @@ import {
 } from "../../style";
 import Pagination from "../Pagination";
 import SearchLabPanel from "../LabPanel/SearchLabPanel";
+import TableBox from "../TableBox";
 import api, { getApiErrorMessage } from "../../api";
 import { labTestResultApiURL } from "../data";
 import type { PaginationState } from "@tanstack/react-table";
@@ -172,7 +173,7 @@ const LabPanelsTable: React.FC<labPanelTableParams> = ({
     <>
       {showPanelsTable && (
         <div role="dialog" aria-modal="true" aria-labelledby="add-lab-panel-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-white p-6 rounded shadow-lg w-[96vw] max-w-[96rem] max-h-[80vh] overflow-y-auto">
+          <div className="bg-white p-3 sm:p-6 rounded shadow-lg w-[96vw] max-w-[96rem] max-h-[80vh] overflow-y-auto">
             <header className="mb-5 flex items-start justify-between gap-4">
               <h1 id="add-lab-panel-title" className="text-2xl font-semibold">Lab Panels</h1>
               <CloseButton label="Close add lab panel dialog" onClick={() => setShowPanelsTable(false)} />
@@ -200,75 +201,77 @@ const LabPanelsTable: React.FC<labPanelTableParams> = ({
                         setSearchInput={setSearchInput}
                       />
 
-                      <table className="overflow-y-auto border rounded-b-sm w-full table-auto bg-white rounded shadow text-center mt-5">
-                        <tbody>
-                          {availableLabPanels.map((lp) => (
-                            <React.Fragment key={lp.id}>
-                              <tr className="border">
-                                <td colSpan={1 + 8 * 6} className="px-4 py-2">
-                                  <div className="flex justify-between items-center">
-                                    <span className="font-bold text-xl text-left">
-                                      {lp.panel_name}
-                                    </span>
-                                    <div className="flex space-x-2">
-                                      <ActionButton onClick={() =>
-                                          handleAddLabPanel(visit_id, lp.id)
-                                        } variant="secondary" icon={AddActionIcon}>
-                                        Add
-                                      </ActionButton>
+                      <TableBox>
+                        <table className="overflow-y-auto border rounded-b-sm w-full table-auto bg-white rounded shadow text-center mt-5">
+                          <tbody>
+                            {availableLabPanels.map((lp) => (
+                              <React.Fragment key={lp.id}>
+                                <tr className="border">
+                                  <td colSpan={1 + 8 * 6} className="px-4 py-2">
+                                    <div className="flex justify-between items-center gap-4 group-data-scroll/table:flex-row-reverse group-data-scroll/table:justify-end">
+                                      <span className="font-bold text-xl text-left">
+                                        {lp.panel_name}
+                                      </span>
+                                      <div className="flex space-x-2">
+                                        <ActionButton onClick={() =>
+                                            handleAddLabPanel(visit_id, lp.id)
+                                          } variant="secondary" icon={AddActionIcon}>
+                                          Add
+                                        </ActionButton>
+                                      </div>
                                     </div>
-                                  </div>
-                                </td>
-                              </tr>
-                              <tr>
-                                <th className={tableItemPanel}>Nssf ID</th>
-                                <th className={tableItemPanel}>Lab Test</th>
-                                <th className={tableItemPanel}>Category</th>
-                                <th className={tableItemPanel}>Unit</th>
-                                <th className={tableItemPanel}>Price</th>
-                                <th className={tableItemPanel}>Normal Value</th>
-                              </tr>
+                                  </td>
+                                </tr>
+                                <tr>
+                                  <th className={tableItemPanel}>Nssf ID</th>
+                                  <th className={tableItemPanel}>Lab Test</th>
+                                  <th className={tableItemPanel}>Category</th>
+                                  <th className={tableItemPanel}>Unit</th>
+                                  <th className={tableItemPanel}>Price</th>
+                                  <th className={tableItemPanel}>Normal Value</th>
+                                </tr>
 
-                              {lp.lab_tests.map((test) => {
-                                return (
-                                  <>
-                                    <tr>
-                                      <React.Fragment key={test.lab_test_id}>
-                                        <td className={tableItem}>
-                                          {test.nssf_id}
-                                        </td>
-                                        <td className={tableItem}>{test.name}</td>
-                                        <td className={tableItem}>
-                                          {test.lab_test_category_name}
-                                        </td>
-                                        <td className={tableItem}>{test.unit}</td>
-                                        <td className={tableItem}>
-                                          {test.price}
-                                        </td>
-                                        <td className={tableItem}>
-                                          {test.normal_value_list?.length ? (
-                                            test.normal_value_list.map(
-                                              (nv, i) => (
-                                                <div key={i}>
-                                                  {renderNormalValue(nv)}
-                                                </div>
+                                {lp.lab_tests.map((test) => {
+                                  return (
+                                    <>
+                                      <tr>
+                                        <React.Fragment key={test.lab_test_id}>
+                                          <td className={tableItem}>
+                                            {test.nssf_id}
+                                          </td>
+                                          <td className={tableItem}>{test.name}</td>
+                                          <td className={tableItem}>
+                                            {test.lab_test_category_name}
+                                          </td>
+                                          <td className={tableItem}>{test.unit}</td>
+                                          <td className={tableItem}>
+                                            {test.price}
+                                          </td>
+                                          <td className={tableItem}>
+                                            {test.normal_value_list?.length ? (
+                                              test.normal_value_list.map(
+                                                (nv, i) => (
+                                                  <div key={i}>
+                                                    {renderNormalValue(nv)}
+                                                  </div>
+                                                )
                                               )
-                                            )
-                                          ) : (
-                                            <span className="text-gray-400">
-                                              —
-                                            </span>
-                                          )}
-                                        </td>
-                                      </React.Fragment>
-                                    </tr>
-                                  </>
-                                );
-                              })}
-                            </React.Fragment>
-                          ))}
-                        </tbody>
-                      </table>
+                                            ) : (
+                                              <span className="text-gray-400">
+                                                —
+                                              </span>
+                                            )}
+                                          </td>
+                                        </React.Fragment>
+                                      </tr>
+                                    </>
+                                  );
+                                })}
+                              </React.Fragment>
+                            ))}
+                          </tbody>
+                        </table>
+                      </TableBox>
                       <Pagination
                         TotalNumberOfPaginatedItems={totalNumberOfLabPanels}
                         setPageSize={setPageSize}

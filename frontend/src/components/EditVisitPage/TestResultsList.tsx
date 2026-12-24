@@ -151,7 +151,7 @@ const TestResultsList: React.FC<ShowResultsListParams> = ({
               <td className="border rounded-b-sm px-4 py-2">
                 <div className="relative">
                   <input
-                    className="h-8 text-center w-full"
+                    className="h-8 text-center w-full min-w-32 lg:min-w-20"
                     placeholder="Enter result"
                     value={r.result}
                     onFocus={() => {
@@ -186,7 +186,7 @@ const TestResultsList: React.FC<ShowResultsListParams> = ({
                   />
                   {activeInputId === rowKey({ testId: r.lab_test_type_id, panelId: null }) &&
                     (loadingSug || sugError || suggestions.length > 0) && (
-                      <div className="absolute left-0 right-0 mt-1 bg-white border border-gray-300 rounded shadow z-50 max-h-44 overflow-auto text-left">
+                      <div className="absolute group-data-scroll/table:static left-0 right-0 mt-1 bg-white border border-gray-300 rounded shadow z-50 max-h-44 overflow-auto text-left">
                         {loadingSug && (
                           <div className="px-3 py-2 text-gray-500">
                             Loading…
@@ -304,7 +304,7 @@ const TestResultsList: React.FC<ShowResultsListParams> = ({
                 <td className="border rounded-b-sm  px-4 py-2">
                   <div className="relative">
                     <input
-                      className="h-8 text-center w-full"
+                      className="h-8 text-center w-full min-w-32 lg:min-w-20"
                       placeholder="Enter result"
                       value={r.result}
                       onFocus={() => {
@@ -336,7 +336,7 @@ const TestResultsList: React.FC<ShowResultsListParams> = ({
 
                     {activeInputId === rowKey({ testId: r.lab_test_type_id, panelId: panel.lab_panel_id }) &&
                       (loadingSug || sugError || suggestions.length > 0) && (
-                        <div className="absolute left-0 right-0 mt-1 bg-white border border-gray-300 rounded shadow z-50 max-h-44 overflow-auto text-left">
+                        <div className="absolute group-data-scroll/table:static left-0 right-0 mt-1 bg-white border border-gray-300 rounded shadow z-50 max-h-44 overflow-auto text-left">
                           {loadingSug && (
                             <div className="px-3 py-2 text-gray-500">
                               Loading…

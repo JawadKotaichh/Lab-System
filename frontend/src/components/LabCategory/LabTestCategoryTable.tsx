@@ -132,7 +132,7 @@ const LabTestCategoryTable = () => {
           Create Lab Test Category
         </button>
       </div> */}
-      <div className="flex items-center justify-between gap-4 mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
         <h1 className={pageListTitle}>Lab Test Categories</h1>
 
         <ActionButton type="button" onClick={() => handleCreateLabTestCategory(navigate)} variant="primary">

@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { flexRender, type Header, type Row, type Table } from "@tanstack/react-table";
+import TableBox from "../TableBox";
 
 interface GenericTableProps<TData> {
   table: Table<TData>;
@@ -33,7 +34,7 @@ const GenericTable = <TData,>({
   renderExpandedRow,
   columnWidths,
 }: GenericTableProps<TData>) => (
-  <div className="w-full ">
+  <TableBox>
     <table className={tableStyle}>
       <thead className={tableHeadStyle}>
         {table.getHeaderGroups().map((headerGroup) => (
@@ -72,7 +73,7 @@ const GenericTable = <TData,>({
       </tbody>
       {renderFooterRow ? <tfoot>{renderFooterRow(table)}</tfoot> : null}
     </table>
-  </div>
+  </TableBox>
 );
 
 export default GenericTable;

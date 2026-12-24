@@ -19,6 +19,7 @@ import LabPanelsTable from "./LabPanelsTable";
 import LoadingPage from "../LoadingPage/LoadingPage";
 import SaveFeedback, { type SaveState } from "./SaveFeedback";
 import Pagination from "../Pagination";
+import TableBox from "../TableBox";
 
 type Source = { results: resultListData; invoice: fetchedInvoiceData };
 export type VisitEdits = {
@@ -376,7 +377,7 @@ export default function EditVisitPage() {
         onResetTotal={() => change(p => ({ ...p, finalTotal: undefined, adjustment: "0" }))}
         onPaidChange={paid => change(p => ({ ...p, paid }))} />
       <div className="mt-6 flex gap-3"><ActionButton type="button" onClick={() => setShowTests(true)} variant="secondary" icon={AddActionIcon}>Add test result</ActionButton><ActionButton type="button" onClick={() => setShowPanels(true)} variant="secondary" icon={AddActionIcon}>Add lab panel</ActionButton></div>
-      <TestResultsList validation={validation} panelResults={resultPage.panels} standAloneTestResults={resultPage.tests}
+      <TableBox><TestResultsList validation={validation} panelResults={resultPage.panels} standAloneTestResults={resultPage.tests}
         priceDrafts={edits.prices} updatedInvoiceData={invoice}
         panelPriceDrafts={edits.panelPrices}
         onPanelPriceChange={(id, value) => change(p => ({ ...p, panelPrices: { ...p.panelPrices, [id]: value } }))}
@@ -387,7 +388,7 @@ export default function EditVisitPage() {
           delete panelPrices[id];
           return { ...p, panelPrices, panels: p.panels.filter(panel => panel.lab_panel_id !== id) };
         })}
-        onResultChange={(target, value) => change(previous => updateVisitResult(previous, target, value))} />
+        onResultChange={(target, value) => change(previous => updateVisitResult(previous, target, value))} /></TableBox>
       <Pagination currentPage={resultPage.pageIndex + 1} totalPages={resultPage.totalPages} pageSize={pagination.pageSize} TotalNumberOfPaginatedItems={resultPage.total} setCurrentPage={page => setPagination(p => ({ ...p, pageIndex: page - 1 }))} setPageSize={size => setPagination({ pageIndex: 0, pageSize: size })} />
     </fieldset>
     {showTests && <AddTestResultTable onSelectTest={addTest} showTestsTable showAdd visit_id={visit_id} error={error} addError={error} setError={setError} setAddError={setError} setShowTestsTable={setShowTests} existingLabTestTypeIds={allIds} standAloneTestResults={edits.tests} panelResults={edits.panels} setStandAloneTestResults={() => {}} setPanelResults={() => {}} refreshResults={async () => {}} markExistingLabTestIdsDirty={() => {}} setUpdatedInvoiceData={() => {}} setCurrency={() => {}} />}
