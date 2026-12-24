@@ -208,7 +208,7 @@ const EditFinancialTransaction = ({ title }: PageTitle) => {
                       aria-label="New category name"
                       className={inputFormAttributeListItemInput}
                       type="text"
-                      placeholder="Type new category…"
+                      placeholder="Type new category"
                       value={newCategory}
                       onChange={(e) => {
                         const v = e.target.value;

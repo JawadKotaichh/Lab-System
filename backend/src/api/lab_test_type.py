@@ -3,9 +3,14 @@ import re
 from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Path, status, Query
 from ..models import lab_test_type as DBLab_test_type
+from ..models import lab_test_type_entry as DBLab_test_type_entry
 from ..models import lab_test_category as DBlab_test_category
 from ..models import lab_panel as DBLab_panel
-from ..schemas.schema_Lab_Test_Type import Lab_test_type, update_Lab_test_type_model
+from ..schemas.schema_Lab_Test_Type import (
+    Lab_test_type,
+    Lab_test_type_entry,
+    update_Lab_test_type_model,
+)
 from fastapi.responses import Response
 from fastapi_pagination import Page
 from fastapi_pagination.ext.beanie import apaginate
@@ -120,9 +125,9 @@ async def getAllTestTypes(
     return lab_tests
 
 
-@router.get("/{lab_test_type_id}", response_model=Lab_test_type)
+@router.get("/{lab_test_type_id}", response_model=Lab_test_type_entry)
 async def getLabTestType(lab_test_type_id: str):
-    db_lab_test = await DBLab_test_type.get(PydanticObjectId(lab_test_type_id))
+    db_lab_test = await DBLab_test_type_entry.get(PydanticObjectId(lab_test_type_id))
     if not db_lab_test:
         raise HTTPException(status_code=404, detail="Lab Test Type not found")
     db_category = await DBlab_test_category.find_one(
@@ -133,7 +138,7 @@ async def getLabTestType(lab_test_type_id: str):
             status_code=404,
             detail=f"Lab Test Type {db_lab_test.lab_test_category_id} not found",
         )
-    lab_test = Lab_test_type(
+    lab_test = Lab_test_type_entry(
         lab_test_category_name=db_category.lab_test_category_name,
         unit=db_lab_test.unit,
         nssf_id=db_lab_test.nssf_id,
@@ -141,6 +146,9 @@ async def getLabTestType(lab_test_type_id: str):
         name=db_lab_test.name,
         price=db_lab_test.price,
         normal_value_list=db_lab_test.normal_value_list,
+        arabic_name=db_lab_test.arabic_name,
+        search_words=db_lab_test.search_words,
+        show_on_home_page=db_lab_test.show_on_home_page,
     )
     return lab_test
 
@@ -151,15 +159,18 @@ async def getLabTestType(lab_test_type_id: str):
     status_code=status.HTTP_201_CREATED,
     summary="Create a new lab test type",
 )
-async def create_lab_test_type(data: Lab_test_type):
+async def create_lab_test_type(data: Lab_test_type_entry):
     category_oid = await validate_lab_test_category_id(data.lab_test_category_id)
-    db_Lab_test_type = DBLab_test_type(
+    db_Lab_test_type = DBLab_test_type_entry(
         nssf_id=data.nssf_id,
         lab_test_category_id=category_oid,
         name=data.name,
         unit=data.unit,
         price=data.price,
         normal_value_list=data.normal_value_list,
+        arabic_name=data.arabic_name,
+        search_words=data.search_words,
+        show_on_home_page=data.show_on_home_page,
     )
     new_Lab_test_type = await db_Lab_test_type.insert()
     return new_Lab_test_type
@@ -178,8 +189,8 @@ async def update_lab_test_type(
     if not PydanticObjectId.is_valid(lab_test_type_id):
         raise HTTPException(400, "Invalid lab_test_type ID")
 
-    existing_Lab_test_type = await DBLab_test_type.find_one(
-        DBLab_test_type.id == PydanticObjectId(lab_test_type_id)
+    existing_Lab_test_type = await DBLab_test_type_entry.find_one(
+        DBLab_test_type_entry.id == PydanticObjectId(lab_test_type_id)
     )
     if existing_Lab_test_type is None:
         raise HTTPException(404, f"Lab_test_type {lab_test_type_id} not found")
@@ -192,6 +203,12 @@ async def update_lab_test_type(
         existing_Lab_test_type.unit = update_data.unit
     if update_data.price is not None:
         existing_Lab_test_type.price = update_data.price
+    if update_data.arabic_name is not None:
+        existing_Lab_test_type.arabic_name = update_data.arabic_name
+    if update_data.search_words is not None:
+        existing_Lab_test_type.search_words = update_data.search_words
+    if update_data.show_on_home_page is not None:
+        existing_Lab_test_type.show_on_home_page = update_data.show_on_home_page
     if update_data.normal_value_list is not None:
         existing_Lab_test_type.normal_value_list = update_data.normal_value_list
     if update_data.lab_test_category_id is not None:

@@ -90,6 +90,20 @@ export const listOfAttributesLabTest = [
     placeHolder: "Enter test name",
   },
   {
+    subItem: "Arabic name (home page)",
+    attributeName: "arabic_name",
+    typeOfInput: "string",
+    icon: "home",
+    placeHolder: "Optional, e.g. سكر الدم",
+  },
+  {
+    subItem: "Other search words (home page)",
+    attributeName: "search_words",
+    typeOfInput: "string",
+    icon: "search",
+    placeHolder: "Optional, e.g. sugar, فحص السكر",
+  },
+  {
     subItem: "Unit",
     attributeName: "unit",
     typeOfInput: "string",

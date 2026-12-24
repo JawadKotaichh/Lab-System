@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useDebounce } from "./Debounce";
 import { ArrowDown, ArrowUp, ArrowUpDown, Filter } from "lucide-react";
 import type { Column } from "@tanstack/react-table";
+import { ClearFilterButton } from "./ClearFilterButton";
 
 export function ColumnFilter<TData, TValue>({
   column,
@@ -25,6 +26,7 @@ export function ColumnFilter<TData, TValue>({
   const initial = (column.getFilterValue() as string) ?? "";
   const [draft, setDraft] = useState(initial);
   const pendingEdit = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const debounced = useDebounce(draft, 3000);
 
   useEffect(() => {
@@ -41,6 +43,14 @@ export function ColumnFilter<TData, TValue>({
     }
   }, [debounced, draft, column]);
 
+  const clearFilter = () => {
+    pendingEdit.current = false;
+    setDraft("");
+    if (column.getFilterValue()) column.setFilterValue(undefined);
+    inputRef.current?.focus();
+  };
+
+  const isFiltered = !!column.getFilterValue();
   const canSort = column.getCanSort();
   const sortDir = column.getIsSorted();
 
@@ -56,10 +66,12 @@ export function ColumnFilter<TData, TValue>({
               className="ml-2 p-1 cursor-pointer"
               onClick={toggleShowFilter}
               aria-label={showFilter ? "Hide filter" : "Show filter"}
+              aria-expanded={showFilter}
+              title={isFiltered ? "Filter is on" : "Filter"}
             >
               <Filter
                 className={`w-5 h-5 transition-colors ${
-                  showFilter ? "text-blue-600" : "text-gray-500"
+                  isFiltered ? "text-blue-600" : "text-gray-500"
                 }`}
               />
             </button>
@@ -89,23 +101,6 @@ export function ColumnFilter<TData, TValue>({
             <ArrowUpDown className="w-5 h-5" />
           )}
         </button>
-
-        <button
-          type="button"
-          className={
-            column.getFilterValue()
-              ? "text-blue-500 cursor-pointer"
-              : "text-gray-500 cursor-pointer"
-          }
-          onClick={() => {
-            pendingEdit.current = false;
-            setDraft("");
-            column.setFilterValue(undefined);
-          }}
-          aria-label="Reset filter"
-        >
-          X
-        </button>
       </div>
 
       {showFilter && (
@@ -129,15 +124,25 @@ export function ColumnFilter<TData, TValue>({
               ))}
             </select>
           ) : (
-            <input
-              autoFocus
-              aria-label={`${label} filter`}
-              type={inputType}
-              className="border rounded p-1 h-9 flex-1 text-center"
-              value={draft}
-              onChange={(e) => { pendingEdit.current = true; setDraft(e.target.value); }}
-              placeholder={placeholder}
-            />
+            <div className="relative flex-1 min-w-56">
+              <input
+                ref={inputRef}
+                autoFocus
+                aria-label={`${label} filter`}
+                type={inputType}
+                className={`border rounded py-1 pl-2 h-9 w-full text-center ${draft ? "pr-7" : "pr-2"}`}
+                value={draft}
+                onChange={(e) => { pendingEdit.current = true; setDraft(e.target.value); }}
+                placeholder={placeholder}
+              />
+              {draft && (
+                <ClearFilterButton
+                  label={label}
+                  onClick={clearFilter}
+                  className="absolute right-1 top-1/2 -translate-y-1/2"
+                />
+              )}
+            </div>
           )}
         </div>
       )}

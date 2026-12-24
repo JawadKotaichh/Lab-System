@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, Filter } from "lucide-react";
 import type { Column } from "@tanstack/react-table";
 import { useDebounce } from "./Debounce";
+import { ClearFilterButton } from "./ClearFilterButton";
 
 type DateRangeValue = {
   start?: string;
@@ -30,6 +31,7 @@ export function DateRangeFilter<TData>({
   });
   const debounced = useDebounce(draft, 2000);
   const pendingEdit = useRef(false);
+  const fromRef = useRef<HTMLInputElement>(null);
   const fromId = `${column.id}-from`;
   const toId = `${column.id}-to`;
 
@@ -62,6 +64,14 @@ export function DateRangeFilter<TData>({
     }
   }, [debounced, draft, column]);
 
+  const clearFilter = () => {
+    pendingEdit.current = false;
+    setDraft({ start: "", end: "" });
+    if (column.getFilterValue()) column.setFilterValue(undefined);
+    fromRef.current?.focus();
+  };
+
+  const isFiltered = !!column.getFilterValue();
   const canSort = column.getCanSort();
   const sortDir = column.getIsSorted();
 
@@ -76,10 +86,12 @@ export function DateRangeFilter<TData>({
             className="ml-2 p-1 cursor-pointer"
             onClick={toggleShowFilter}
             aria-label={showFilter ? "Hide filter" : "Show filter"}
+            aria-expanded={showFilter}
+            title={isFiltered ? "Filter is on" : "Filter"}
           >
             <Filter
               className={`w-5 h-5 transition-colors ${
-                showFilter ? "text-blue-600" : "text-gray-500"
+                isFiltered ? "text-blue-600" : "text-gray-500"
               }`}
             />
           </button>
@@ -108,27 +120,10 @@ export function DateRangeFilter<TData>({
             <ArrowUpDown className="w-5 h-5" />
           )}
         </button>
-
-        <button
-          type="button"
-          className={
-            column.getFilterValue()
-              ? "text-blue-500 cursor-pointer"
-              : "text-gray-500 cursor-pointer"
-          }
-          onClick={() => {
-            pendingEdit.current = false;
-            setDraft({ start: "", end: "" });
-            column.setFilterValue(undefined);
-          }}
-          aria-label="Reset filter"
-        >
-          X
-        </button>
       </div>
 
       {showFilter && (
-        <div className="mt-2 grid grid-cols-[3.5rem_1fr] items-center gap-x-2 gap-y-2 p-2">
+        <div className="mt-2 grid grid-cols-[3.5rem_1fr_1.5rem] items-center gap-x-2 gap-y-2 p-2">
           <label
             htmlFor={fromId}
             className="text-sm whitespace-nowrap text-right"
@@ -136,6 +131,7 @@ export function DateRangeFilter<TData>({
             From:
           </label>
           <input
+            ref={fromRef}
             id={fromId}
             autoFocus
             type="date"
@@ -149,7 +145,7 @@ export function DateRangeFilter<TData>({
           />
           <label
             htmlFor={toId}
-            className="text-sm whitespace-nowrap text-right"
+            className="col-start-1 text-sm whitespace-nowrap text-right"
           >
             To:
           </label>
@@ -164,6 +160,13 @@ export function DateRangeFilter<TData>({
             }}
             aria-label="To date"
           />
+          {(draft.start || draft.end) && (
+            <ClearFilterButton
+              label={label}
+              onClick={clearFilter}
+              className="col-start-3 row-start-1 row-span-2"
+            />
+          )}
         </div>
       )}
     </div>

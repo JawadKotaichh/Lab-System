@@ -1,7 +1,7 @@
 from typing import Optional, List
 from pydantic import ConfigDict, BaseModel, Field
 from beanie import PydanticObjectId
-from ..schemas.schema_Lab_Test_Type import Lab_test_type
+from ..schemas.schema_Lab_Test_Type import Lab_test_type, SearchText
 from .financial_types import Money
 
 
@@ -11,6 +11,8 @@ class Lab_Panel(BaseModel):
     list_of_test_type_ids: List[PydanticObjectId] = Field(...)
     lab_panel_price: Money
     lab_panel_category_id: str = Field(...)
+    arabic_name: SearchText = ""
+    search_words: SearchText = ""
 
     model_config = ConfigDict(
         populate_by_name=True,
@@ -28,6 +30,13 @@ class LabPanelResponse(BaseModel):
     lab_panel_price: Money
     lab_tests: List[Lab_test_type]
     lab_panel_category_id: str
+
+
+class LabPanelEntryResponse(LabPanelResponse):
+    """A panel with the names patients can search for on the home page."""
+
+    arabic_name: str = ""
+    search_words: str = ""
 
 
 class LabPanelResponseTestsIDs(BaseModel):
@@ -50,7 +59,7 @@ class LabPanelResponseTestsTypes(BaseModel):
 
 
 class LabPanelWithIdsListOut(BaseModel):
-    lab_panel: LabPanelResponse
+    lab_panel: LabPanelEntryResponse
     list_of_lab_test_ids: List[str]
 
 
@@ -66,6 +75,8 @@ class update_Lab_Panel_model(BaseModel):
     lab_panel_price: Optional[Money] = None
     list_of_test_type_ids: Optional[List[PydanticObjectId]] = None
     lab_panel_category_id: Optional[PydanticObjectId] = None
+    arabic_name: Optional[SearchText] = None
+    search_words: Optional[SearchText] = None
 
     model_config = ConfigDict(
         populate_by_name=True,
