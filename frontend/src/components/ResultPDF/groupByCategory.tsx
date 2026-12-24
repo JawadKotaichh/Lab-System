@@ -46,10 +46,13 @@ const getCategoryRank = (categoryName: string) => {
 
 type PriorityEntry = string | { name: string; type: "panel" | "standalone" };
 
+// This panel is the Antibiogram.
+const ANTIBIOGRAM = "antibiotic sensitivity test disk method";
+
 const ITEM_PRIORITY: Record<string, PriorityEntry[]> = {
   hematology: [
     { name: "cbcd (automated and differential)", type: "panel" },
-    "esrytrocytes sedimentation rate(esr)",
+    "erytrocyte sedimentation rate(esr)",
     "esr (after 2hrs)",
     "blood film inspection",
     "bleeding time",
@@ -75,8 +78,8 @@ const ITEM_PRIORITY: Record<string, PriorityEntry[]> = {
     "triglycerides",
     "cholesterol hdl",
     "cholesterol ldl",
-    "sgot (alt)",
-    "sgpt (ast)",
+    "sgot(ast)",
+    "sgpt(alt)",
     "gamma gt",
     "phosphatase alk",
     "amylase",
@@ -90,7 +93,7 @@ const ITEM_PRIORITY: Record<string, PriorityEntry[]> = {
     "ptt",
     "fibrinogen",
   ],
-  serology: ["aso", "crp", "r.a. latex"],
+  serology: ["anti-streptolysine (aso)", "crp (quantitative)", "r.a. latex"],
   endocrinology: [
     "thyroid stimulating hormone (tsh)",
     "freet3 (ft3)",
@@ -102,7 +105,7 @@ const ITEM_PRIORITY: Record<string, PriorityEntry[]> = {
     "testosterone free",
     "psa total",
     "psa free",
-    "betta human chronic gonadotropin (bhcg)",
+    "beta human chronic gonadotropin (bhcg)",
   ],
   immunology: [
     "toxoplasma antibody (igg)",
@@ -111,22 +114,22 @@ const ITEM_PRIORITY: Record<string, PriorityEntry[]> = {
     "rubella antibody igm",
     "cmv igg ab (cytomegalovirus)",
     "cmv igm ab (cytomegalovirus igm)",
-    "epsein-barr virus (ebv) igg",
-    "epsein-barr virus (ebv) igm",
+    "epstein-barr virus (ebv) igg",
+    "epstein-barr virus (ebv) igm",
   ],
   parasitology: [
     { name: "urine analysis", type: "panel" },
     "stool analysis",
     "stool occult blood",
-    "fit test",
+    "stool fit test",
     "calprotectin (quantitative)",
     "calprotectin (qualitative)",
     "h.pylori in stool",
   ],
   bacteriology: [
     "urine culture",
-    "antibiogram (atb)",
-
+    { name: ANTIBIOGRAM, type: "panel" },
+    "pus culture",
     "gram stain",
     "stool culture",
   ],
@@ -178,6 +181,22 @@ const getItemName = (item: CategoryItem): string => {
   return item.panel.lab_panel_name;
 };
 
+// The Antibiogram normally follows Urine Culture. When Pus Culture is on the
+// visit, it follows Pus Culture and Gram Stain instead.
+const placeAntibiogram = (items: CategoryItem[]) => {
+  const indexOf = (name: string) =>
+    items.findIndex(
+      (item) => normalizeKey(getItemName(item)) === normalizeKey(name),
+    );
+
+  const antibiogram = indexOf(ANTIBIOGRAM);
+  if (antibiogram === -1 || indexOf("pus culture") === -1) return;
+
+  const [item] = items.splice(antibiogram, 1);
+  const last = Math.max(indexOf("pus culture"), indexOf("gram stain"));
+  items.splice(last + 1, 0, item);
+};
+
 export default function groupByCategory(
   list_of_standalone_test_results: patientTestResult[],
   list_of_panel_results: patientPanelResult[],
@@ -222,6 +241,7 @@ export default function groupByCategory(
             normalizeKey(getItemName(b)),
           );
         });
+        placeAntibiogram(items);
       }
 
       return { category, items };
