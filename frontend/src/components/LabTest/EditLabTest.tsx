@@ -27,6 +27,8 @@ import {
   Box,
   DollarSign,
   Hash,
+  House,
+  Search,
   Tag,
   User,
   Trash2,
@@ -67,6 +69,9 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
   const [data, setData] = useState<CreateLabTestParams>({
     lab_test_category_id: "",
     name: "",
+    arabic_name: "",
+    search_words: "",
+    show_on_home_page: true,
     nssf_id: 0,
     unit: "",
     price: 0,
@@ -84,6 +89,9 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
           setData({
             lab_test_category_id: resp.lab_test_category_id,
             name: resp.name,
+            arabic_name: resp.arabic_name ?? "",
+            search_words: resp.search_words ?? "",
+            show_on_home_page: resp.show_on_home_page ?? true,
             nssf_id: resp.nssf_id,
             unit: resp.unit,
             price: resp.price,
@@ -106,7 +114,7 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
       });
   }, []);
 
-  type StringKeys = "lab_test_category_id" | "name" | "unit";
+  type StringKeys = "lab_test_category_id" | "name" | "arabic_name" | "search_words" | "unit";
   type NumberKeys = "nssf_id" | "price";
 
   const handleStringAttr = (k: StringKeys, value: string) =>
@@ -116,11 +124,8 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
     setData((prev) => ({ ...prev, [k]: value.trim() === "" ? NaN : Number(value) }));
 
   const getAttrValue = (k: StringKeys | NumberKeys): string | number => {
-    if (k === "nssf_id") return data.nssf_id;
-    if (k === "price") return data.price;
-    if (k === "lab_test_category_id") return data.lab_test_category_id;
-    if (k === "name") return data.name;
-    return data.unit;
+    const value = data[k];
+    return typeof value === "number" && !Number.isFinite(value) ? "" : value;
   };
 
   const updateNV = (index: number, patch: NVPartial) => {
@@ -171,6 +176,10 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
         return <Beaker className={iconStyle} />;
       case "id":
         return <Hash className={iconStyle} />;
+      case "home":
+        return <House className={iconStyle} />;
+      case "search":
+        return <Search className={iconStyle} />;
       default:
         return null;
     }
@@ -208,12 +217,7 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
       <ValidationSummary validation={validation} />
       <div className={inputFormAttributeList}>
         {listOfAttributesLabTest.map((i) => {
-          const key = i.attributeName as
-            | "nssf_id"
-            | "price"
-            | "lab_test_category_id"
-            | "name"
-            | "unit";
+          const key = i.attributeName;
           const isNumber = key === "nssf_id" || key === "price";
           const isSelection = i.typeOfInput === "Selection";
 
@@ -250,31 +254,15 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
                   {...validation.field(i.attributeName)}
                   className={inputFormAttributeListItemInput}
                   type={i.typeOfInput}
-                  value={
-                    key === "nssf_id"
-                      ? (Number.isFinite(data.nssf_id) ? data.nssf_id : "")
-                      : key === "price"
-                      ? (Number.isFinite(data.price) ? data.price : "")
-                      : key === "name"
-                      ? data.name
-                      : key === "unit"
-                      ? data.unit
-                      : data.lab_test_category_id
-                  }
+                  value={getAttrValue(key)}
                   placeholder={i.placeHolder}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") e.currentTarget.blur();
                   }}
                   onChange={(e) =>
                     isNumber
-                      ? handleNumberAttr(
-                          key as "nssf_id" | "price",
-                          e.target.value
-                        )
-                      : handleStringAttr(
-                          key as "lab_test_category_id" | "name" | "unit",
-                          e.target.value
-                        )
+                      ? handleNumberAttr(key, e.target.value)
+                      : handleStringAttr(key, e.target.value)
                   }
                 />
               )}
@@ -283,6 +271,16 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
           );
         })}
       </div>
+
+      <label className="mt-6 flex w-fit cursor-pointer items-center gap-3">
+        <input
+          type="checkbox"
+          className="h-5 w-5"
+          checked={data.show_on_home_page}
+          onChange={(e) => setData((prev) => ({ ...prev, show_on_home_page: e.target.checked }))}
+        />
+        <span>Show this test to patients on the home page</span>
+      </label>
 
       <div className={"mt-6 space-y-3"}>
         <div className="flex items-center gap-2">

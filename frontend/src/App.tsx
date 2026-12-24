@@ -245,7 +245,7 @@ const App: React.FC = () => {
       {user && (
         <nav ref={navigationRef} aria-label="Main navigation" className="w-full border-b bg-white shadow">
           <div className="flex h-20 items-center justify-between gap-3 px-4">
-            <Link to="/" aria-label="Al Saha Lab home" className="shrink-0">
+            <Link to={isAdmin ? "/visits" : "/my-visits"} aria-label="Al Saha Lab home" className="shrink-0">
               <img src={`${baseURLL}/branding/logo`} alt="Al Saha Lab" className="h-18 w-auto" />
             </Link>
 
@@ -315,19 +315,6 @@ const App: React.FC = () => {
       )}
       <main>
         <Routes>
-          <Route
-            path="/"
-            element={
-              user ? (
-                <Navigate
-                  to={user.role === "admin" ? "/visits" : "/my-visits"}
-                  replace
-                />
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            }
-          />
           <Route
             path="/login"
             element={<LoginRoute onLoginSuccess={handleLoginSuccess} />}

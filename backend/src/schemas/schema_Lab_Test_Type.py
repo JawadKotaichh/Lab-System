@@ -1,5 +1,5 @@
-from typing import List, Optional
-from pydantic import ConfigDict, BaseModel, Field
+from typing import Annotated, List, Optional
+from pydantic import ConfigDict, BaseModel, Field, StringConstraints
 from typing import Union
 from .financial_types import Money
 
@@ -73,6 +73,17 @@ class Lab_test_type(BaseModel):
     )
 
 
+SearchText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+
+
+class Lab_test_type_entry(Lab_test_type):
+    """A test with the details used by the home page search."""
+
+    arabic_name: SearchText = ""
+    search_words: SearchText = ""
+    show_on_home_page: bool = True
+
+
 class update_Lab_test_type_model(BaseModel):
     nssf_id: Optional[int] = None
     lab_test_category_id: Optional[str] = None
@@ -80,6 +91,9 @@ class update_Lab_test_type_model(BaseModel):
     name: Optional[str] = None
     unit: Optional[str] = None
     price: Optional[Money] = None
+    arabic_name: Optional[SearchText] = None
+    search_words: Optional[SearchText] = None
+    show_on_home_page: Optional[bool] = None
     normal_value_list: Optional[
         List[
             Union[
