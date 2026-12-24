@@ -9,7 +9,7 @@ export function Filter<TData, TValue>({
   return (
     <input
       className="mt-1 p-1 border rounded w-full text-sm text-center"
-      placeholder="🔍 Filter…"
+      placeholder="🔍 Filter"
       value={value}
       onChange={(e) => column.setFilterValue(e.target.value)}
     />

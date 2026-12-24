@@ -20,7 +20,7 @@ const SearchLabPanel: React.FC<SearchLabPanelProps> = ({
           type="text"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          placeholder="Search by panel name..."
+          placeholder="Search by panel name"
           className="w-full p-2 pl-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
         {searchInput && (

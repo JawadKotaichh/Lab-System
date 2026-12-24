@@ -16,10 +16,10 @@ export function buildLabPanelFilters(filters: ColumnFiltersState): labPanelFilte
 export function getLabPanelColumns(showFilters: Record<string, boolean>, toggleFilter: (id: string) => void,
   categories: Option[], edit: (id: string) => void, remove: (id: string) => void): ColumnDef<labPanel>[] {
   const fields = [
-    { key: "panel_name", label: "Lab Panel", placeholder: "Search panel name…" },
-    { key: "nssf_id", label: "NSSF ID", placeholder: "Search NSSF ID…" },
-    { key: "lab_panel_category_id", label: "Category", placeholder: "Search category…" },
-    { key: "lab_panel_price", label: "L", placeholder: "Search L…" },
+    { key: "panel_name", label: "Lab Panel", placeholder: "Search panel name" },
+    { key: "nssf_id", label: "NSSF ID", placeholder: "Search NSSF ID" },
+    { key: "lab_panel_category_id", label: "Category", placeholder: "Search category" },
+    { key: "lab_panel_price", label: "L", placeholder: "Search L" },
   ] as const;
   return [
     ...fields.map(({key, label, placeholder}): ColumnDef<labPanel> => ({

@@ -109,7 +109,7 @@ export function getInsuranceCompanyColumns(
         <ColumnFilter
           withFilter={true}
           column={column}
-          placeholder="Search name…"
+          placeholder="Search name"
           label="Name"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -128,7 +128,7 @@ export function getInsuranceCompanyColumns(
         <ColumnFilter
           withFilter={true}
           column={column}
-          placeholder="Search rate…"
+          placeholder="Search rate"
           label="Rate"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -146,7 +146,7 @@ export function getInsuranceCompanyColumns(
         <ColumnFilter
           withFilter={false}
           column={column}
-          placeholder="Search currency..."
+          placeholder="Search currency"
           label="Currency"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -214,7 +214,7 @@ export function getPatientsColumns(
         <ColumnFilter
           withFilter={true}
           column={column}
-          placeholder="Search name…"
+          placeholder="Search name"
           label="Name"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -232,7 +232,7 @@ export function getPatientsColumns(
         <ColumnFilter
           withFilter={true}
           column={column}
-          placeholder="Search gender..."
+          placeholder="Search gender"
           label="Gender"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -259,7 +259,7 @@ export function getPatientsColumns(
           withFilter={true}
           inputType="date"
           column={column}
-          placeholder="Search DOB…"
+          placeholder="Search DOB"
           label="DOB"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -277,7 +277,7 @@ export function getPatientsColumns(
         <ColumnFilter
           withFilter={true}
           column={column}
-          placeholder="Search insurance company..."
+          placeholder="Search insurance company"
           label="Insurance Company"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -295,7 +295,7 @@ export function getPatientsColumns(
         <ColumnFilter
           withFilter={true}
           column={column}
-          placeholder="Search phone number..."
+          placeholder="Search phone number"
           label="Phone Number"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -478,7 +478,7 @@ export function getLabTestColumns(
         <ColumnFilter
           withFilter
           column={column}
-          placeholder="Search name…"
+          placeholder="Search name"
           label="Lab Test"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -505,7 +505,7 @@ export function getLabTestColumns(
         <ColumnFilter
           withFilter
           column={column}
-          placeholder="Search NSSF ID…"
+          placeholder="Search NSSF ID"
           label="NSSF ID"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -523,7 +523,7 @@ export function getLabTestColumns(
         <ColumnFilter
           withFilter
           column={column}
-          placeholder="Search lab category…"
+          placeholder="Search lab category"
           label="Category"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -542,7 +542,7 @@ export function getLabTestColumns(
         <ColumnFilter
           withFilter
           column={column}
-          placeholder="Search unit…"
+          placeholder="Search unit"
           label="Unit"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -560,7 +560,7 @@ export function getLabTestColumns(
         <ColumnFilter
           withFilter
           column={column}
-          placeholder="Search L …"
+          placeholder="Search L"
           label="L"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -578,7 +578,7 @@ export function getLabTestColumns(
         <ColumnFilter
           withFilter
           column={column}
-          placeholder="Search normal value…"
+          placeholder="Search normal value"
           label="Normal Value"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -753,7 +753,7 @@ export function getLabTestCategoryColumns(
         <ColumnFilter
           withFilter={true}
           column={column}
-          placeholder="Search name…"
+          placeholder="Search name"
           label="Category Name"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -839,7 +839,7 @@ export function getVisitsColumns(
       //     withFilter={true}
       //     inputType="date"
       //     column={column}
-      //     placeholder="Search visit date…"
+      //     placeholder="Search visit date"
       //     label="Date"
       //     showFilter={!!showFilters[column.id]}
       //     toggleShowFilter={() => toggleFilter(column.id)}
@@ -861,7 +861,7 @@ export function getVisitsColumns(
         <ColumnFilter
           withFilter={true}
           column={column}
-          placeholder="Search patient name..."
+          placeholder="Search patient name"
           label=" Name"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -879,7 +879,7 @@ export function getVisitsColumns(
         <ColumnFilter
           withFilter={true}
           column={column}
-          placeholder="Search insurrance company"
+          placeholder="Search insurance company"
           label="Insurance Company"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -898,7 +898,7 @@ export function getVisitsColumns(
           withFilter={true}
           column={column}
           inputType="tel"
-          placeholder="Search phone number..."
+          placeholder="Search phone number"
           label="Phone Number"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -935,7 +935,7 @@ export function getVisitsColumns(
         <ColumnFilter
           withFilter={false}
           column={column}
-          placeholder="Search price..."
+          placeholder="Search price"
           label="Net total"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -959,7 +959,7 @@ export function getVisitsColumns(
         <ColumnFilter
           withFilter={false}
           column={column}
-          placeholder="Search total paid..."
+          placeholder="Search total paid"
           label="Paid"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -977,7 +977,7 @@ export function getVisitsColumns(
         <ColumnFilter
           withFilter={false}
           column={column}
-          placeholder="Search remaining..."
+          placeholder="Search remaining"
           label="Remaining"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -1038,7 +1038,7 @@ export function getVisitsColumns(
           withFilter={false}
           column={column}
           inputType="number"
-          placeholder="Search Completed..."
+          placeholder="Search Completed"
           label="Completed / Total"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -1163,7 +1163,7 @@ export function getFinancialTransactionColumns(
         <ColumnFilter
           withFilter={true}
           column={column}
-          placeholder="Search type..."
+          placeholder="Search type"
           label="Type"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -1182,7 +1182,7 @@ export function getFinancialTransactionColumns(
         <ColumnFilter
           withFilter={true}
           column={column}
-          placeholder="Search category..."
+          placeholder="Search category"
           label="Category"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -1219,7 +1219,7 @@ export function getFinancialTransactionColumns(
         <ColumnFilter
           withFilter={false}
           column={column}
-          placeholder="Search amount..."
+          placeholder="Search amount"
           label="Amount"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -1237,7 +1237,7 @@ export function getFinancialTransactionColumns(
         <ColumnFilter
           withFilter={false}
           column={column}
-          placeholder="Search description..."
+          placeholder="Search description"
           label="Description"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -1255,7 +1255,7 @@ export function getFinancialTransactionColumns(
         <ColumnFilter
           withFilter={true}
           column={column}
-          placeholder="Search currency..."
+          placeholder="Search currency"
           label="Currency"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -1307,7 +1307,7 @@ export function getVisitsColumnsUser(
           withFilter={true}
           inputType="date"
           column={column}
-          placeholder="Search visit date…"
+          placeholder="Search visit date"
           label="Date"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
@@ -1334,7 +1334,7 @@ export function getVisitsColumnsUser(
         <ColumnFilter
           withFilter={false}
           column={column}
-          placeholder="Search price..."
+          placeholder="Search price"
           label="Price"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
