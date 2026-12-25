@@ -656,7 +656,7 @@ export function getVisitsColumns(
           <button
             type="button"
             onClick={() => navigate(`/invoice/${visitId}`)}
-            className="text-blue-800 hover:underline cursor-pointer"
+            className="whitespace-nowrap text-blue-800 hover:underline cursor-pointer"
             title="Open invoice PDF"
           >
             {value}
@@ -677,7 +677,11 @@ export function getVisitsColumns(
     },
     {
       accessorKey: "total_paid",
-      cell: ({ row }) => formatMoney(row.original.total_paid, row.original.currency ?? "USD"),
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap">
+          {formatMoney(row.original.total_paid, row.original.currency ?? "USD")}
+        </span>
+      ),
       header: ({ column }) => (
         <ColumnFilter
           withFilter={false}
@@ -712,7 +716,7 @@ export function getVisitsColumns(
         const value = formatMoney(remaining, currency);
 
         return (
-          <span className={remaining !== 0 ? "text-red-600" : undefined}>
+          <span className={`whitespace-nowrap ${remaining !== 0 ? "text-red-600" : ""}`}>
             {value}
           </span>
         );
