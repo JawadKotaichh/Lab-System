@@ -265,14 +265,15 @@ async def _load_transactions(start: date, end: date) -> list[tuple]:
     """Load expenses, and income that does not come from a visit, with their day in Lebanon."""
     first = datetime.combine(start, time.min, TZ).astimezone(timezone.utc).replace(tzinfo=None)
     last = datetime.combine(end, time.max, TZ).astimezone(timezone.utc).replace(tzinfo=None)
-    rows = await DBFinancial_transaction.find({
-        "date": {"$gte": first, "$lte": last}, "amount": {"$gt": 0},
-    }).to_list()
+    rows = await DBFinancial_transaction.find({"date": {"$gte": first, "$lte": last}}).to_list()
     return [
         (row, row.date.replace(tzinfo=timezone.utc).astimezone(TZ).date())
         for row in rows
-        if row.type.lower() == "expense"
-        or (row.visit_id is None and row.category != "Visit By System")
+        # The live database misses amounts stored as exact decimals, so they are compared here.
+        if row.amount > 0 and (
+            row.type.lower() == "expense"
+            or (row.visit_id is None and row.category != "Visit By System")
+        )
     ]
 
 
