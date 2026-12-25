@@ -1,4 +1,4 @@
-// Runs after "vite build". Saves the Arabic and English home pages with their full text inside,
+// Runs after "vite build". Saves the English and Arabic home pages with their full text inside,
 // so search engines and AI tools can read them without running any code.
 // Sign-in and the internal system open from app.html, which starts empty.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -37,7 +37,7 @@ const vite = await createServer({
 try {
   const appTitle = emptyPage.match(/<title>([^<]*)<\/title>/)[1];
   const { renderHome } = await vite.ssrLoadModule("/src/components/HomePage/renderHome.tsx");
-  const pages = ["ar", "en"].map(lang => {
+  const pages = ["en", "ar"].map(lang => {
     const { html, title, description, centerName } = renderHome(lang);
     // React puts the page's links before its content. They belong in the head.
     const headLinks = html.match(/^(?:<link[^>]*>)*/)[0];
@@ -52,11 +52,11 @@ try {
     return replaceOnce(page, '<div id="root"></div>', `<div id="root">${content}</div>\n    ${skipWhenSignedIn(appTitle)}`);
   });
 
-  await mkdir("dist/en", { recursive: true });
+  await mkdir("dist/ar", { recursive: true });
   await writeFile("dist/app.html", emptyPage);
   await writeFile("dist/index.html", pages[0]);
-  await writeFile("dist/en/index.html", pages[1]);
-  console.log("Saved the Arabic and English home pages with their full text.");
+  await writeFile("dist/ar/index.html", pages[1]);
+  console.log("Saved the English and Arabic home pages with their full text.");
 } finally {
   await vite.close();
 }

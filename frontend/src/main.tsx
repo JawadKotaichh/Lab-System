@@ -1,15 +1,18 @@
 import React, { lazy, Suspense } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
 import "./App.css";
 import HomeRoute from "./components/HomePage/HomePage";
+import { homePath } from "./components/HomePage/homeContent";
 
 // Home page visitors do not download the staff and patient system.
 const App = lazy(() => import("./App"));
 
 const router = createBrowserRouter([
-  { path: "/", element: <HomeRoute lang="ar" /> },
-  { path: "/en", element: <HomeRoute lang="en" /> },
+  { path: homePath.en, element: <HomeRoute lang="en" /> },
+  { path: homePath.ar, element: <HomeRoute lang="ar" /> },
+  // The English page used to be here.
+  { path: "/en", element: <Navigate to={homePath.en} replace /> },
   { path: "*", element: <Suspense fallback={null}><App /></Suspense> },
 ]);
 

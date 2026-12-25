@@ -3,7 +3,7 @@ import { Link, Navigate } from "react-router-dom";
 import { baseURLL } from "../../api";
 import { navLinkStyle, primaryButtonStyle, secondaryButtonStyle } from "../ActionButton";
 import { Icon, TubeRack, type IconName } from "./HomeArt";
-import { homeText, type Lang } from "./homeContent";
+import { homePath, homeText, type Lang } from "./homeContent";
 import TestFinder from "./TestFinder";
 import "./HomePage.css";
 
@@ -128,10 +128,10 @@ function HomePage({ lang }: { lang: Lang }) {
 
   return (
     <div className="home" id="top" lang={lang} dir={isArabic ? "rtl" : "ltr"}>
-      <link rel="canonical" href={`${SITE_URL}${isArabic ? "/" : "/en"}`} />
-      <link rel="alternate" hrefLang="ar" href={`${SITE_URL}/`} />
-      <link rel="alternate" hrefLang="en" href={`${SITE_URL}/en`} />
-      <link rel="alternate" hrefLang="x-default" href={`${SITE_URL}/`} />
+      <link rel="canonical" href={SITE_URL + homePath[lang]} />
+      <link rel="alternate" hrefLang="ar" href={SITE_URL + homePath.ar} />
+      <link rel="alternate" hrefLang="en" href={SITE_URL + homePath.en} />
+      <link rel="alternate" hrefLang="x-default" href={SITE_URL + homePath.en} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: labDetails }} />
 
       {/* Same bar as the signed-in pages. The logo stays on the left in both languages. */}
@@ -144,7 +144,7 @@ function HomePage({ lang }: { lang: Lang }) {
             <nav dir={isArabic ? "rtl" : "ltr"} className="hidden items-center gap-2 lg:flex">
               {Object.entries(text.nav).map(([id, label]) => <a key={id} href={`#${id}`} className={`${navLinkStyle} whitespace-nowrap`}>{label}</a>)}
             </nav>
-            <Link to={isArabic ? "/en" : "/"} lang={isArabic ? "en" : "ar"} className={`${secondaryButton} max-[360px]:px-2`}>{text.otherLanguage}</Link>
+            <Link to={homePath[isArabic ? "en" : "ar"]} lang={isArabic ? "en" : "ar"} className={`${secondaryButton} max-[360px]:px-2`}>{text.otherLanguage}</Link>
             <a href={LOGIN_PATH} className={`${primaryButton} whitespace-nowrap max-[360px]:px-2`}>{text.signIn}</a>
           </div>
         </div>

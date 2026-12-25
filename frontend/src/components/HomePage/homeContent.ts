@@ -1,5 +1,8 @@
 export type Lang = "ar" | "en";
 
+// English opens first. prerender.mjs saves the pages at these addresses too.
+export const homePath: Record<Lang, string> = { en: "/", ar: "/ar" };
+
 const ar = {
   pageTitle: "مختبرات وعيادات الساحة الطبية | الكفاءات",
   pageDescription: "مختبرات وعيادات الساحة الطبية في الكفاءات: تحاليل طبية، عيادات تخصصية، طب أسنان، وزيارات منزلية لأخذ العينات. اطّلع على نتائجك من هاتفك.",

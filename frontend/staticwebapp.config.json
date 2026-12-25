@@ -1,4 +1,7 @@
 {
+  "routes": [
+    { "route": "/en", "redirect": "/", "statusCode": 301 }
+  ],
   "navigationFallback": {
     "rewrite": "/app.html",
     "exclude": ["/api/*", "/*.css", "/*.js", "/*.ico", "/*.png", "/*.jpg"]
