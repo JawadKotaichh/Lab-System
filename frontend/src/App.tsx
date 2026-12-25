@@ -19,6 +19,7 @@ import EditLabTest from "./components/LabTest/EditLabTest";
 import EditLabTestCategory from "./components/LabCategory/EditLabTestCategory";
 import InsuranceCompanyTable from "./components/InsuranceCompany/InsuranceCompanyTable";
 import PatientTable from "./components/Patients/PatientTable";
+import PriceCheckPage from "./components/PriceCheck/PriceCheckPage";
 import LabTestTable from "./components/LabTest/LabTestTable";
 import EditLabPanel from "./components/LabPanel/EditLabPanel";
 import LabPanelsList from "./components/LabPanel/LabPanelsList";
@@ -102,6 +103,7 @@ function LoginRoute({
 const navItemsAdmin: NavItem[] = [
   { to: "/visits", label: "Visits", end: true },
   { to: "/patients", label: "Patients" },
+  { to: "/price-check", label: "Price Check" },
   { to: "/monthly-summary", label: "Month Summary" },
   { to: "/financial-transactions", label: "Financial Transactions", end: true },
 ];
@@ -399,6 +401,14 @@ const App: React.FC = () => {
             element={
               <RequireAuth user={user} allowedRoles={["admin"]}>
                 <PatientTable />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/price-check"
+            element={
+              <RequireAuth user={user} allowedRoles={["admin"]}>
+                <PriceCheckPage />
               </RequireAuth>
             }
           />
