@@ -257,12 +257,21 @@ export const labDay = (stored: string) => {
     : date.toLocaleDateString("en-CA", { timeZone: "Asia/Beirut" });
 };
 
+// Visits show the day exactly as saved. Just after midnight in Beirut, UTC is still on the day before,
+// so the Beirut time is saved instead.
+export const newVisitTime = (now = new Date()) => {
+  const utc = now.toISOString().slice(0, 19);
+  const beirut = now.toLocaleString("sv-SE", { timeZone: "Asia/Beirut" }).replace(" ", "T");
+  return utc.slice(0, 10) === beirut.slice(0, 10) ? utc : beirut;
+};
+
 export const createVisit = (patientId: string) => {
+  const time = newVisitTime();
   return api.post(`/visits/${patientId}`, {
     patient_id: patientId,
-    visit_date: new Date().toISOString(),
+    visit_date: time,
     posted: false,
-    report_date: new Date().toISOString(),
+    report_date: time,
   });
 };
 export const resetPassword = (patientId: string) => {
