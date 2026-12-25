@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     MONGODB_URL: str = "mongodb://mongo:27017"
     JWT_SECRET: SecretStr
     REFRESH_PEPPER: SecretStr
+    # Signs the QR codes on result reports and invoices. Never change it once it is live.
+    REPORT_CHECK_SECRET: SecretStr | None = None
     ACCESS_MINUTES: int = 15
     REFRESH_DAYS: int = 30
     DEBUG: bool = False
@@ -35,9 +37,12 @@ class Settings(BaseSettings):
     def allowed_origins(self) -> list[str]:
         return WEBSITE_ORIGINS + (LOCAL_ORIGINS if self.DEBUG else [])
 
-    @field_validator("JWT_SECRET", "REFRESH_PEPPER", mode="before")
+    @field_validator("JWT_SECRET", "REFRESH_PEPPER", "REPORT_CHECK_SECRET", mode="before")
     @classmethod
     def validate_auth_secret(cls, value: object) -> object:
+        # Only REPORT_CHECK_SECRET may be left out.
+        if value is None:
+            return value
         if not isinstance(value, str) or len("".join(value.split())) < 32:
             raise ValueError("must contain at least 32 non-whitespace characters")
         return value

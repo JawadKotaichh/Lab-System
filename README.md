@@ -28,6 +28,8 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 
 Store the two generated values in the local `.env` file or the deployment secret store. The backend and Docker Compose fail fast when either value is missing or empty.
 
+`REPORT_CHECK_SECRET` signs the QR codes on result reports and invoices. Generate it the same way. Without it, PDFs have no QR code. Set it once and never change it, because the codes on PDFs already given out would stop working.
+
 For local development, add `DEBUG=true` to `.env`. The backend then accepts requests from a website running on localhost. Leave it out on the live server.
 
 ## Features

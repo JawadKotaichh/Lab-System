@@ -111,6 +111,7 @@ export type patientPanelResult = {
 export type resultListData = {
   visit_date: string;
   report_date: string;
+  check_code: string | null;
   patient: patientInfo;
   visit_id: string;
   list_of_standalone_test_results: patientTestResult[];
@@ -128,6 +129,7 @@ export type InvoiceWrapperProps = {
   adjustment_minor: number;
   patient_insurance_company_rate: number;
   showSignature: boolean;
+  check_code?: string | null;
   invoiceData: InvoiceData;
 };
 
@@ -156,6 +158,7 @@ export type fetchedInvoiceData = {
   patient: patientInfo;
   invoice_data: InvoiceData;
   currency: string;
+  check_code: string | null;
 };
 export type InvoiceTotalRow = {
   visit_date: string;
@@ -190,6 +193,7 @@ export type visitResultData = {
   patient: patientInfo;
   visit_date: string;
   report_date: string;
+  check_code?: string | null;
   list_of_panel_results: patientPanelResult[];
   showSignature?: boolean;
 };

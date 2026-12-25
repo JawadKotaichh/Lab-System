@@ -1,4 +1,5 @@
 import PdfSignature from "../PdfSignature";
+import PdfQrCode from "../PdfQrCode";
 import { baseURLL } from "../../api";
 import { Document, Page, Image, View, Text } from "@react-pdf/renderer";
 import type { visitResultData } from "../types";
@@ -12,6 +13,7 @@ const ResultPdf: React.FC<visitResultData> = ({
   list_of_standalone_test_results,
   visit_date,
   report_date,
+  check_code,
   showSignature,
 }) => (
   <Document>
@@ -116,7 +118,9 @@ const ResultPdf: React.FC<visitResultData> = ({
         }}
       />
 
-      <PdfSignature show={showSignature} />
+      <PdfSignature show={showSignature}>
+        {check_code && <PdfQrCode code={check_code} name="report" />}
+      </PdfSignature>
 
       <View style={styles.footer} fixed>
         <Image

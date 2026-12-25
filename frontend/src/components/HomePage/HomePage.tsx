@@ -3,15 +3,13 @@ import { Link, Navigate } from "react-router-dom";
 import { baseURLL } from "../../api";
 import { navLinkStyle, primaryButtonStyle, secondaryButtonStyle } from "../ActionButton";
 import { Icon, TubeRack, type IconName } from "./HomeArt";
-import { homePath, homeText, type Lang } from "./homeContent";
+import { homePath, homeText, LAB_PHONE, SITE_URL, type Lang } from "./homeContent";
 import TestFinder from "./TestFinder";
 import "./HomePage.css";
 
-const SITE_URL = "https://www.alsahamed.com";
 const LOGIN_PATH = "/login";
 const primaryButton = `${primaryButtonStyle} text-lg!`;
 const secondaryButton = `${secondaryButtonStyle} text-lg!`;
-const LAB_PHONE = { href: "tel:+9615467663", label: "05/467663" };
 const MOBILE_PHONE = { href: "tel:+96181804702", label: "81/804702" };
 const EMAIL = "alsaha.med@hotmail.com";
 // Opens the lab itself in Google Maps, in the app on a phone.

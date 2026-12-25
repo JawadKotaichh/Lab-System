@@ -28,6 +28,7 @@ from fastapi_pagination.ext.beanie import apaginate
 from typing import Any, Dict, List
 from beanie import PydanticObjectId
 from .deps import get_current_principal, require_admin, require_visit_access
+from ..report_check import make_report_code
 from .result_suggestions import count_results
 from ..schemas.financial_types import round_money
 
@@ -469,6 +470,7 @@ async def build_result_list(
         visit_date=db_visit.visit_date,
         patient=patient,
         visit_id=visit_id,
+        check_code=make_report_code("result", visit_oid),
         list_of_standalone_test_results=list_of_standalone_test_results,
         list_of_panel_results=list_of_panel_results,
     )

@@ -35,6 +35,8 @@ class invoiceData(BaseModel):
     patient: Patient
     invoice_data: Invoice
     currency: str
+    # For the QR code on the PDF.
+    check_code: Optional[str] = None
 
 
 class MonthlyInvoiceSummary(BaseModel):
