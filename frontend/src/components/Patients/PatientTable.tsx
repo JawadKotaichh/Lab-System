@@ -4,7 +4,6 @@ import {
   useReactTable,
   getCoreRowModel,
   getPaginationRowModel,
-  getSortedRowModel,
 } from "@tanstack/react-table";
 import { UserPlus } from "lucide-react";
 
@@ -21,7 +20,7 @@ import { useNavigate } from "react-router-dom";
 import Pagination from "../Pagination";
 import { getPatientsColumns } from "../tableData";
 import GenericTable from "../react-table/GeneralTable";
-import { usePersistedTableState } from "../../hooks/usePersistedTableState";
+import { sortParams, usePersistedTableState } from "../../hooks/usePersistedTableState";
 
 const PatientTable = () => {
   const [data, setData] = useState<patientInfo[]>([]);
@@ -69,12 +68,12 @@ const PatientTable = () => {
     state: { pagination, columnFilters, sorting },
     manualPagination: true,
     manualFiltering: true,
-    manualSorting: false,
+    manualSorting: true,
+    enableMultiSort: false,
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
     onColumnFiltersChange: setColumnFilters,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
   });
 
@@ -94,7 +93,7 @@ const PatientTable = () => {
         const res = await fetchPatientsPaginated(
           pagination.pageIndex + 1,
           pagination.pageSize,
-          filters,
+          { ...filters, ...sortParams(sorting) },
           controller.signal
         );
         if (controller.signal.aborted) return;
@@ -110,7 +109,7 @@ const PatientTable = () => {
 
     void loadPage();
     return () => controller.abort();
-  }, [pagination.pageIndex, pagination.pageSize, columnFilters, refreshKey]);
+  }, [pagination.pageIndex, pagination.pageSize, columnFilters, sorting, refreshKey]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

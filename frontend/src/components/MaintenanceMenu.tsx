@@ -4,6 +4,7 @@ import { Menu, X } from "lucide-react";
 import type { MenuParams, optionsMenuPages } from "./types";
 
 export const maintenanceNavItems: optionsMenuPages[] = [
+  { label: "Statistics", path: "/statistics" },
   { label: "Insurance Companies", path: "/insurance-companies" },
   { label: "Lab Panels", path: "/lab-panels" },
   { label: "Lab Tests", path: "/lab-tests" },

@@ -1,9 +1,13 @@
+import logging
 import re
-from typing import Any, Dict, List, Optional
+from collections import Counter
+from typing import Any, Dict, Iterable, List, Optional
 from beanie import SortDirection
 from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import Response
+from pymongo import UpdateOne
+from pymongo.errors import PyMongoError
 
 from ..models import Result_suggestions as DBResult_suggestions
 from ..schemas.schema_result_suggestions import (
@@ -21,6 +25,28 @@ router = APIRouter(
 
 def normalize(s: str) -> str:
     return " ".join(s.strip().lower().split())
+
+
+async def count_results(results: Iterable[tuple[PydanticObjectId, str]]) -> None:
+    """Learn the results staff just saved, so they are suggested next time."""
+    uses = Counter((str(test_id), normalize(result)) for test_id, result in results if result.strip())
+    if not uses:
+        return
+    try:
+        await DBResult_suggestions.get_motor_collection().bulk_write(
+            [
+                UpdateOne(
+                    {"lab_test_type_id": test_id, "value": value},
+                    {"$inc": {"use_count": count}},
+                    upsert=True,
+                )
+                for (test_id, value), count in uses.items()
+            ],
+            ordered=False,
+        )
+    except PyMongoError:
+        # The results themselves are already saved.
+        logging.getLogger(__name__).exception("Could not update the result suggestions")
 
 
 @router.get("/by_test/{lab_test_type_id}", response_model=List[Result_suggestions])
@@ -50,38 +76,6 @@ async def get_result_suggestions(
         result_suggestions.append(current_result_suggestion)
 
     return result_suggestions
-
-
-@router.post(
-    "/use/{lab_test_type_id}",
-    status_code=status.HTTP_200_OK,
-    summary="Increment suggestion use_count (create if new)",
-)
-async def use_result_suggestion(
-    lab_test_type_id: str,
-    value: str,
-):
-    n = normalize(value)
-    existing = await DBResult_suggestions.find_one(
-        DBResult_suggestions.lab_test_type_id == lab_test_type_id,
-        DBResult_suggestions.value == n,
-    )
-
-    if existing:
-        existing.use_count = (existing.use_count or 0) + 1
-        await existing.replace()
-        return existing
-
-    doci = DBResult_suggestions(
-        lab_test_type_id=lab_test_type_id,
-        value=n,
-        use_count=1,
-    )
-
-    doc = await doci.insert()
-    if not doc:
-        raise HTTPException(status_code=404, detail="result_suggestion was not created")
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post(

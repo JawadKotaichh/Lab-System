@@ -9,17 +9,16 @@ import { getFinancialTransactionColumns } from "../tableData";
 import {
   getCoreRowModel,
   getPaginationRowModel,
-  getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
 import GenericTable from "../react-table/GeneralTable";
 import PlusButtonMenu from "../PlusButtonMenu";
 import {
-  buildFinancialTransactionsFilters,
+  buildDateRangeFilters,
   useFinancialTransactionsOptions,
 } from "../../hooks/useLabTestCategoryOptions";
 import { FilePlus } from "lucide-react";
-import { usePersistedTableState } from "../../hooks/usePersistedTableState";
+import { sortParams, usePersistedTableState } from "../../hooks/usePersistedTableState";
 
 const FinancialTransactionsTable: React.FC = () => {
   const [data, setData] = useState<financialTransaction[]>([]);
@@ -36,7 +35,7 @@ const FinancialTransactionsTable: React.FC = () => {
     setColumnFilters,
     showFilters,
     setShowFilters,
-  } = usePersistedTableState();
+  } = usePersistedTableState([{ id: "date", desc: true }]);
   const currentPage = pagination.pageIndex + 1;
 
   const [loading, setLoading] = useState(true);
@@ -69,12 +68,12 @@ const FinancialTransactionsTable: React.FC = () => {
     state: { pagination, columnFilters, sorting },
     manualPagination: true,
     manualFiltering: true,
-    manualSorting: false,
+    manualSorting: true,
+    enableMultiSort: false,
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
     onColumnFiltersChange: setColumnFilters,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
   });
   const plusActions = [
@@ -98,11 +97,11 @@ const FinancialTransactionsTable: React.FC = () => {
       setLoading(true);
       setError("");
       try {
-        const filters = buildFinancialTransactionsFilters(columnFilters);
+        const filters = buildDateRangeFilters(columnFilters);
         const res = await fetchFinancialTransactionsPaginated(
           pagination.pageIndex + 1,
           pagination.pageSize,
-          filters,
+          { ...filters, ...sortParams(sorting) },
           controller.signal
         );
         if (controller.signal.aborted) return;
@@ -118,7 +117,7 @@ const FinancialTransactionsTable: React.FC = () => {
 
     void loadPage();
     return () => controller.abort();
-  }, [pagination.pageIndex, pagination.pageSize, columnFilters, refreshKey]);
+  }, [pagination.pageIndex, pagination.pageSize, columnFilters, sorting, refreshKey]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

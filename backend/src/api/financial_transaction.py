@@ -17,6 +17,8 @@ from math import ceil
 from fastapi import Query
 from beanie import PydanticObjectId
 from .deps import require_admin
+from ..search import contains
+from ..sorting import sorted_page
 from ..schemas.financial_types import round_money
 from zoneinfo import ZoneInfo
 
@@ -26,6 +28,26 @@ router = APIRouter(
     dependencies=[Depends(require_admin)],
 )
 TZ = ZoneInfo("Asia/Beirut")
+# Any other choice sorts by date.
+SORT_FIELDS = {"type", "category", "amount", "description", "currency"}
+
+
+def date_filter(start_date: str | None, end_date: str | None) -> dict[str, datetime] | None:
+    """The stored times, in UTC, of whole days in Beirut. One date alone means that day."""
+    days = []
+    for name, value in (("start_date", start_date), ("end_date", end_date)):
+        if value:
+            try:
+                days.append(datetime.strptime(value, "%Y-%m-%d").date())
+            except ValueError:
+                raise HTTPException(400, f"Invalid {name}. Use YYYY-MM-DD")
+    if not days:
+        return None
+
+    def to_utc(day, clock) -> datetime:
+        return datetime.combine(day, clock, TZ).astimezone(timezone.utc).replace(tzinfo=None)
+
+    return {"$gte": to_utc(days[0], time.min), "$lte": to_utc(days[-1], time.max)}
 
 
 @router.get("/summary", response_model=financial_transaction_summary)
@@ -50,37 +72,16 @@ async def get_financial_transactions_summary(
     mongo_filter: dict[str, Any] = {}
 
     if type:
-        mongo_filter["type"] = {"$regex": type, "$options": "i"}
+        mongo_filter["type"] = contains(type)
 
     if category:
-        mongo_filter["category"] = {"$regex": category, "$options": "i"}
+        mongo_filter["category"] = contains(category)
 
     if currency:
-        mongo_filter["currency"] = {"$regex": currency, "$options": "i"}
+        mongo_filter["currency"] = contains(currency)
 
-    start_dt = end_dt = None
-    if start_date:
-        parsed = datetime.strptime(start_date, "%Y-%m-%d").date()
-        start_local = datetime.combine(parsed, time.min, tzinfo=TZ)
-        start_dt = start_local.astimezone(timezone.utc).replace(tzinfo=None)
-
-    if end_date:
-        parsed = datetime.strptime(end_date, "%Y-%m-%d").date()
-        end_local = datetime.combine(parsed, time.max, tzinfo=TZ)
-        end_dt = end_local.astimezone(timezone.utc).replace(tzinfo=None)
-
-    if start_dt and end_dt:
-        mongo_filter["date"] = {"$gte": start_dt, "$lte": end_dt}
-    elif start_dt:
-        mongo_filter["date"] = {
-            "$gte": start_dt,
-            "$lte": datetime.combine(start_dt.date(), time.max),
-        }
-    elif end_dt:
-        mongo_filter["date"] = {
-            "$gte": datetime.combine(end_dt.date(), time.min),
-            "$lte": end_dt,
-        }
+    if days := date_filter(start_date, end_date):
+        mongo_filter["date"] = days
 
     mongo_filter["amount"] = {"$gt": 0}
 
@@ -128,64 +129,36 @@ async def get_financial_transaction_with_page_size(
     end_date: Optional[str] = Query(
         None, description="Filter financial transactions by date prefix YYYY-MM-DD"
     ),
+    sort_by: str | None = Query(None),
+    descending: bool = Query(True),
 ):
     offset = (page_number - 1) * page_size
     mongo_filter: dict[str, Any] = {}
     if type:
-        mongo_filter["type"] = {
-            "$regex": type,
-            "$options": "i",
-        }
+        mongo_filter["type"] = contains(type)
 
     if category:
-        mongo_filter["category"] = {
-            "$regex": category,
-            "$options": "i",
-        }
+        mongo_filter["category"] = contains(category)
     if currency:
-        mongo_filter["currency"] = {
-            "$regex": currency,
-            "$options": "i",
-        }
-    start_dt = end_dt = None
-
-    if start_date:
-        try:
-            parsed = datetime.strptime(start_date, "%Y-%m-%d").date()
-            start_dt = datetime.combine(parsed, time.min)
-        except ValueError:
-            raise HTTPException(
-                status_code=400, detail="Invalid start_date. Use YYYY-MM-DD"
-            )
-
-    if end_date:
-        try:
-            parsed = datetime.strptime(end_date, "%Y-%m-%d").date()
-            end_dt = datetime.combine(parsed, time.max)
-        except ValueError:
-            raise HTTPException(
-                status_code=400, detail="Invalid end_date. Use YYYY-MM-DD"
-            )
-
-    if start_dt and end_dt:
-        mongo_filter["date"] = {"$gte": start_dt, "$lte": end_dt}
-    elif start_dt:
-        mongo_filter["date"] = {
-            "$gte": start_dt,
-            "$lte": datetime.combine(start_dt.date(), time.max),
-        }
-    elif end_dt:
-        mongo_filter["date"] = {
-            "$gte": datetime.combine(end_dt.date(), time.min),
-            "$lte": end_dt,
-        }
+        mongo_filter["currency"] = contains(currency)
+    if days := date_filter(start_date, end_date):
+        mongo_filter["date"] = days
     mongo_filter["amount"] = {"$gt": 0}
     total_number_of_financial_transactions = await DBfinancial_transaction.find(
         mongo_filter
     ).count()
-    cursor = DBfinancial_transaction.find(mongo_filter).skip(offset).limit(page_size)
+    if sort_by in SORT_FIELDS:
+        page_transactions = await sorted_page(
+            DBfinancial_transaction, mongo_filter, sort_by, descending, offset, page_size
+        )
+    else:
+        page_transactions = await (
+            DBfinancial_transaction.find(mongo_filter)
+            .sort("-date" if descending else "+date")
+            .skip(offset).limit(page_size).to_list()
+        )
     financial_transactions: List[financial_transaction_with_id] = []
-    async for current_financial_transaction in cursor:
+    for current_financial_transaction in page_transactions:
         financial_transactions.append(
             financial_transaction_with_id(
                 id=str(current_financial_transaction.id),
@@ -195,7 +168,8 @@ async def get_financial_transaction_with_page_size(
                 amount=current_financial_transaction.amount,
                 description=current_financial_transaction.description,
                 category=current_financial_transaction.category,
-                visit_id=str(current_financial_transaction.visit_id),
+                visit_id=str(current_financial_transaction.visit_id)
+                if current_financial_transaction.visit_id else None,
             )
         )
 
@@ -284,38 +258,6 @@ async def getAllFinancialTransactionsTypes(
             }
         )
     return all_financial_transactions_types
-
-
-@router.get("/all", response_model=List[Dict[str, Any]])
-async def get_unique_category_financial_transactions(
-    limit: int = Query(default=100, ge=1, le=100),
-    offset: int = Query(default=0, ge=0),
-) -> List[Dict[str, Any]]:
-    pipeline: Sequence[Mapping[str, Any]] = [
-        {"$match": {"category": {"$ne": "Visit By System"}}},
-        {"$sort": {"date": -1}},
-        {"$group": {"_id": "$category", "doc": {"$first": "$$ROOT"}}},
-        {"$replaceRoot": {"newRoot": "$doc"}},
-        {"$sort": {"category": 1}},
-        {"$skip": offset},
-        {"$limit": limit},
-    ]
-
-    cursor = DBfinancial_transaction.get_motor_collection().aggregate(pipeline)
-
-    results: List[Dict[str, Any]] = []
-    async for element in cursor:
-        results.append(
-            {
-                "type": element.get("type"),
-                "date": element.get("date"),
-                "amount": element.get("amount"),
-                "currency": element.get("currency"),
-                "description": element.get("description"),
-                "category": element.get("category"),
-            }
-        )
-    return results
 
 
 @router.post(
@@ -417,18 +359,21 @@ async def update_the_financial_transaction(
     if update_data.date is not None:
         existing_financial_transaction.date = update_data.date
 
+    db_invoice = None
+    if existing_financial_transaction.visit_id is not None:
+        db_invoice = await DBInvoice.find_one(
+            DBInvoice.visit_id == existing_financial_transaction.visit_id
+        )
+        if db_invoice and db_invoice.billing_currency:
+            # A visit's payment is always in the currency of its invoice.
+            existing_financial_transaction.currency = db_invoice.billing_currency
+
     await existing_financial_transaction.replace()
 
-    if (
-        update_data.amount is not None
-        and existing_financial_transaction.visit_id is not None
-    ):
-        visit_id = existing_financial_transaction.visit_id
-        db_invoice = await DBInvoice.find_one(DBInvoice.visit_id == visit_id)
-        if db_invoice:
-            # Updating payment never publishes or unpublishes lab results.
-            db_invoice.total_paid = existing_financial_transaction.amount
-            await db_invoice.replace()
+    if db_invoice and update_data.amount is not None:
+        # Updating payment never publishes or unpublishes lab results.
+        db_invoice.total_paid = existing_financial_transaction.amount
+        await db_invoice.replace()
 
     return existing_financial_transaction
 

@@ -1,14 +1,14 @@
 import { Text, View } from "@react-pdf/renderer";
 import type { SummaryInvoice } from "./InvoiceSummaryList";
-import { invoiceNet } from "../Invoice/invoicePricing";
 import { styles } from "./InvoiceSummaryStyle";
-import amountToWords, { displayMoneyUnits } from "../Invoice/amountToWords";
+import amountToWords from "../Invoice/amountToWords";
+import { displayMoneyUnits } from "../Invoice/invoicePricing";
 
 const InvoiceSummaryTable = ({ summaryData, currency }: SummaryInvoice) => {
   const headers = ["Date", "Patient Name", "Insurance Company", "Total Price"];
-  const rows = summaryData.map(currentInvoice => ({
-    currentInvoice,
-    rowUnits: displayMoneyUnits(invoiceNet(currentInvoice.invoice_data), currency),
+  const rows = summaryData.map(invoice => ({
+    invoice,
+    rowUnits: displayMoneyUnits(invoice.total, currency),
   }));
   const scale = currency === "USD" ? 100 : 1;
   const totalPrice = rows.reduce((sum, row) => sum + row.rowUnits, 0) / scale;
@@ -35,10 +35,8 @@ const InvoiceSummaryTable = ({ summaryData, currency }: SummaryInvoice) => {
             </View>
           ))}
         </View>
-        {rows.map(({ currentInvoice, rowUnits }) => {
+        {rows.map(({ invoice, rowUnits }, index) => {
           const rowTotal = rowUnits / scale;
-          const current_invoice_data = currentInvoice.invoice_data;
-          const cuurent_patient = currentInvoice.patient;
           return (
             <View
               style={[
@@ -46,23 +44,19 @@ const InvoiceSummaryTable = ({ summaryData, currency }: SummaryInvoice) => {
                 { borderBottomWidth: 0.5, borderBottomColor: "#000000" },
               ]}
               wrap={false}
-              key={current_invoice_data.visit_id}
+              key={index}
             >
               <View style={styles.tableCol}>
                 <Text style={styles.tableCellText}>
-                  {current_invoice_data.visit_date
-                    ? new Date(current_invoice_data.visit_date)
-                        .toISOString()
-                        .split("T")[0]
-                    : null}
+                  {invoice.visit_date.split("T")[0]}
                 </Text>
               </View>
               <View style={styles.tableCol}>
-                <Text style={styles.tableCellText}>{cuurent_patient.name}</Text>
+                <Text style={styles.tableCellText}>{invoice.patient_name}</Text>
               </View>
               <View style={styles.tableCol}>
                 <Text style={styles.tableCellText}>
-                  {cuurent_patient.insurance_company_name}
+                  {invoice.insurance_company_name}
                 </Text>
               </View>
               <View style={[styles.tableColLast, { textAlign: "right" }]}>

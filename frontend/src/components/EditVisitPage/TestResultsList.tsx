@@ -33,16 +33,17 @@ interface ShowResultsListParams {
 
 const isNumericLike = (s: string) => /^[+-]?\d+(?:[.,]\d+)?$/.test(s.trim());
 
+// Words that already have a capital letter, such as HIV or pH, stay as typed.
 const toTitleCase = (s: string) =>
   s
     .trim()
     .split(/\s+/)
-    .map((w) => (w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w))
+    .map((w) => (w === w.toLowerCase() ? w[0].toUpperCase() + w.slice(1) : w))
     .join(" ");
 
 const normalizeResult = (value: string) => {
   const v = value.trim();
-  if (!v) return value;
+  if (!v) return "";
   if (isNumericLike(v)) return v;
   return toTitleCase(v);
 };
@@ -325,7 +326,10 @@ const TestResultsList: React.FC<ShowResultsListParams> = ({
                           rowKey({ testId: r.lab_test_type_id, panelId: panel.lab_panel_id }),
                         );
                       }}
-                      onBlur={() => {
+                      onBlur={(e) => {
+                        if (e.currentTarget.value && !e.currentTarget.value.trim()) {
+                          onResultChange({ testId: r.lab_test_type_id, panelId: panel.lab_panel_id }, "");
+                        }
                         setTimeout(() => { if (activeInputRef.current === rowKey({ testId: r.lab_test_type_id, panelId: panel.lab_panel_id })) closeDropdown(); }, 150);
                       }}
                       onKeyDown={(e) => {

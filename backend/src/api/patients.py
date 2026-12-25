@@ -4,6 +4,7 @@ from ..models import Patient as DBPatient
 from ..models import insurance_company as DBInsurance_company
 from ..models import Visit as DBVisit
 from ..models import Invoice as DBInvoice
+from ..models import Financial_transaction as DBFinancial_transaction
 from ..models import User as DBUser
 from ..models import lab_test_result as DBLab_test_result
 from ..schemas.schema_Patient import Patient, update_patient_model
@@ -15,23 +16,26 @@ from typing import Any, Dict, List
 from fastapi import Query
 from enum import Enum
 from beanie import PydanticObjectId
-from passlib.context import CryptContext
 from .deps import end_sign_ins, require_admin
+from .Invoice import move_invoices_to_insurer
+from ..passwords import hash_password
+from ..search import contains
+from ..sorting import sorted_page
 
 router = APIRouter(
     prefix="/patients",
     tags=["patients"],
     dependencies=[Depends(require_admin)],
 )
-pwd_context = CryptContext(schemes=["bcrypt_sha256"], deprecated="auto")
 
 
-def hash_password(password: str) -> str:
-    return pwd_context.hash(password)
-
-
-def verify_password(password: str, password_hash: str) -> bool:
-    return pwd_context.verify(password, password_hash)
+SORT_FIELDS = {
+    "name": "name",
+    "gender": "gender",
+    "DOB": "DOB",
+    "phone_number": "phone_number",
+    "insurance_company_name": "insurance_company_id",
+}
 
 
 class GenderEnum(str, Enum):
@@ -48,22 +52,24 @@ async def get_patients_with_page_size(
     phone_number: str | None = Query(None),
     gender: GenderEnum | None = Query(None),
     insurance_company_name: str | None = Query(None),
+    sort_by: str | None = Query(None),
+    descending: bool = Query(False),
 ):
     mongo_filter: dict[str, Any] = {}
     if name:
-        mongo_filter["name"] = {"$regex": name, "$options": "i"}
+        mongo_filter["name"] = contains(name)
     if gender:
         mongo_filter["gender"] = gender.value
 
     if insurance_company_name and len(insurance_company_name) > 1:
-        regex = {"$regex": insurance_company_name, "$options": "i"}
+        regex = contains(insurance_company_name)
         cursor = DBInsurance_company.find({"insurance_company_name": regex})
         matches = await cursor.to_list(length=None)
         ids_as_pydanticID = [PydanticObjectId(ins.id) for ins in matches]
         mongo_filter["insurance_company_id"] = {"$in": ids_as_pydanticID}
 
     if phone_number:
-        mongo_filter["phone_number"] = {"$regex": phone_number, "$options": "i"}
+        mongo_filter["phone_number"] = contains(phone_number)
     if DOB:
         try:
             parsed_date = datetime.strptime(DOB, "%Y-%m-%d").date()
@@ -77,8 +83,16 @@ async def get_patients_with_page_size(
 
     offset = (page_number - 1) * page_size
     total_number_of_patients = await DBPatient.find(mongo_filter).count()
-    cursor = DBPatient.find(mongo_filter).skip(offset).limit(page_size)
-    page_patients = await cursor.to_list()
+    insurer_names = None
+    if sort_by == "insurance_company_name":
+        insurer_names = {
+            str(company.id): company.insurance_company_name
+            for company in await DBInsurance_company.find_all().to_list()
+        }
+    page_patients = await sorted_page(
+        DBPatient, mongo_filter, SORT_FIELDS.get(sort_by), descending,
+        offset, page_size, insurer_names,
+    )
 
     insurance_ids = list(
         dict.fromkeys(patient.insurance_company_id for patient in page_patients)
@@ -179,7 +193,7 @@ async def create_patient(data: Patient):
     db_user = DBUser(
         user_id=new_patient.id,
         username=new_patient.phone_number,
-        password_hashed=hash_password(dob_password),
+        password_hashed=await hash_password(dob_password),
     )
     new_user = await db_user.insert()
     if not new_user:
@@ -242,15 +256,11 @@ async def update_patient(patient_id: str, update_data: update_patient_model):
 
         new_ins_oid = PydanticObjectId(update_data.insurance_company_id)
         if existing_patient.insurance_company_id != new_ins_oid:
+            new_insurer = await DBInsurance_company.get(new_ins_oid)
+            if new_insurer is None:
+                raise HTTPException(404, "Insurance company not found")
+            await move_invoices_to_insurer(existing_patient, new_insurer)
             existing_patient.insurance_company_id = new_ins_oid
-            visit_docs = await DBVisit.find(
-                DBVisit.patient_id == existing_patient.id
-            ).to_list()
-            visit_ids = [v.id for v in visit_docs]
-            if visit_ids:
-                await DBInvoice.find({"visit_id": {"$in": visit_ids}, "billing_rate": None}).update_many(
-                    {"$set": {"insurance_company_id": new_ins_oid}}
-                )
 
     await existing_patient.replace()
 
@@ -280,6 +290,7 @@ async def delete_patient(patient_id: str):
     if visit_ids:
         await DBLab_test_result.find({"visit_id": {"$in": visit_ids}}).delete()
         await DBInvoice.find({"visit_id": {"$in": visit_ids}}).delete()
+        await DBFinancial_transaction.find({"visit_id": {"$in": visit_ids}}).delete()
         await DBVisit.find({"patient_id": pid}).delete()
 
     await patient_to_be_deleted.delete()

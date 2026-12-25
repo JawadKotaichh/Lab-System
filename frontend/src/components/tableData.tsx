@@ -1,24 +1,22 @@
 import ActionButton from "./ActionButton";
+import NewVisitButton from "./NewVisitButton";
+import { formatMoney } from "./Invoice/invoicePricing";
+import { labDay } from "./utils";
 import { Trash2 as RemoveActionIcon } from "lucide-react";
 import React from "react";
-import { tableHandleButton } from "../style";
 import { Link, type NavigateFunction } from "react-router-dom";
-import { ClipboardPlus, FileText, RotateCw } from "lucide-react";
+import { FileText, RotateCw } from "lucide-react";
 import type {
   insuranceCompanyParams,
-  labPanelsWithIdsList,
   labTest,
   labTestCategoryParams,
   lower_bound_only,
   normal_value_by_gender,
   patientInfo,
-  patientPanelResult,
-  patientTestResult,
   positive_or_negative,
   upper_and_lower_bound_only,
   upper_bound_only,
   description_only,
-  updateInvoiceData,
   visitData,
   financialTransaction,
   // user,
@@ -30,8 +28,6 @@ import {
   visitEditPageURL,
 } from "./data";
 import {
-  handleAdd,
-  handleAddLabTest,
   handleDeleteInsuranceCompany,
   handleDeleteLabTest,
   handleDeleteLabTestCategory,
@@ -44,41 +40,14 @@ import {
 import { Trash2 } from "lucide-react";
 import { ColumnFilter } from "./react-table/ColumnFilter";
 import { DateRangeFilter } from "./react-table/DateRangeFilter";
-import type { ColumnDef, PaginationState } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import renderNormalValue from "./renderNormalValue";
-import MeatballsMenu from "./react-table/MeatBallsMenu";
 import { PostResultCheckbox } from "./PostResultCheckbox";
 
 type SelectOption = { value: string; label: string };
 
 export interface LabTestColumnOptions {
-  onSelectTest?: (test: labTest) => void;
-  showAddForLabPanels?: boolean;
-  setShowAddForLabPanels?: React.Dispatch<React.SetStateAction<boolean>>;
-  data?: labPanelsWithIdsList;
-  setData?: React.Dispatch<React.SetStateAction<labPanelsWithIdsList>>;
-  setAddError?: React.Dispatch<React.SetStateAction<string>>;
-  pagination?: PaginationState;
-  setPagination?: React.Dispatch<React.SetStateAction<PaginationState>>;
-  visit_id?: string;
-  panelResults?: patientPanelResult[];
-  setPanelResults?: React.Dispatch<React.SetStateAction<patientPanelResult[]>>;
-  standAloneTestResults?: patientTestResult[];
-  setStandAloneTestResults?: React.Dispatch<
-    React.SetStateAction<patientTestResult[]>
-  >;
-  onAddedRefresh?: () => Promise<void>;
-  showTestsTable?: boolean;
-  setShowTestsTable?: React.Dispatch<React.SetStateAction<boolean>>;
-  setTotalPages?: React.Dispatch<React.SetStateAction<number>>;
-  setTotalNumberOfTests?: React.Dispatch<React.SetStateAction<number>>;
   labTestCategoryOptions?: { value: string; label: string }[];
-  existingLabTestTypeIds?: Set<string>;
-  markExistingLabTestIdsDirty?: () => void;
-  setUpdatedInvoiceData?: React.Dispatch<
-    React.SetStateAction<updateInvoiceData>
-  >;
-  setCurrency?: React.Dispatch<React.SetStateAction<string>>;
 }
 
 type FinancialTransactionColumnOptions = {
@@ -116,11 +85,6 @@ export function getInsuranceCompanyColumns(
         />
       ),
 
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = (rowA.getValue(columnId) as string).toLowerCase();
-        const b = (rowB.getValue(columnId) as string).toLowerCase();
-        return a.localeCompare(b);
-      },
     },
     {
       accessorKey: "rate",
@@ -134,11 +98,6 @@ export function getInsuranceCompanyColumns(
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = parseFloat(rowA.getValue(columnId) as string) || 0;
-        const b = parseFloat(rowB.getValue(columnId) as string) || 0;
-        return a - b;
-      },
     },
     {
       accessorKey: "currency",
@@ -152,11 +111,6 @@ export function getInsuranceCompanyColumns(
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = (rowA.getValue(columnId) as string).toLowerCase();
-        const b = (rowB.getValue(columnId) as string).toLowerCase();
-        return a.localeCompare(b);
-      },
     },
     {
       id: "actions",
@@ -220,11 +174,6 @@ export function getPatientsColumns(
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = (rowA.getValue(columnId) as string).toLowerCase();
-        const b = (rowB.getValue(columnId) as string).toLowerCase();
-        return a.localeCompare(b);
-      },
     },
     {
       accessorKey: "gender",
@@ -242,11 +191,6 @@ export function getPatientsColumns(
           ]}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = (rowA.getValue(columnId) as string).toLowerCase();
-        const b = (rowB.getValue(columnId) as string).toLowerCase();
-        return a.localeCompare(b);
-      },
     },
     {
       accessorKey: "DOB",
@@ -265,11 +209,6 @@ export function getPatientsColumns(
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = (rowA.getValue(columnId) as string).toLowerCase();
-        const b = (rowB.getValue(columnId) as string).toLowerCase();
-        return a.localeCompare(b);
-      },
     },
     {
       accessorKey: "insurance_company_name",
@@ -283,11 +222,6 @@ export function getPatientsColumns(
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = (rowA.getValue(columnId) as string).toLowerCase();
-        const b = (rowB.getValue(columnId) as string).toLowerCase();
-        return a.localeCompare(b);
-      },
     },
     {
       accessorKey: "phone_number",
@@ -301,11 +235,6 @@ export function getPatientsColumns(
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = parseFloat(rowA.getValue(columnId) as string) || 0;
-        const b = parseFloat(rowB.getValue(columnId) as string) || 0;
-        return a - b;
-      },
     },
     {
       id: "actions",
@@ -344,9 +273,8 @@ export function getPatientsColumns(
             >
               <RotateCw className="h-5 w-5 text-current" />
             </button>
-            <button
-              type="button"
-              onClick={() =>
+            <NewVisitButton
+              onCreate={() =>
                 handleNewVisit(
                   insurance_company_name,
                   patient,
@@ -354,11 +282,7 @@ export function getPatientsColumns(
                   setError
                 )
               }
-              className="p-2 rounded-full hover:bg-blue-600 hover:text-white text-blue-600 cursor-pointer"
-              title="New Visit"
-            >
-              <ClipboardPlus className="h-5 w-5" />
-            </button>
+            />
             <ActionButton type="button" onClick={() =>
                 handleDeletePatient({
                   elementID: patient_id,
@@ -401,34 +325,9 @@ export function getLabTestColumns(
   showFilters: Record<string, boolean>,
   toggleFilter: (id: string) => void,
   setError: React.Dispatch<React.SetStateAction<string>>,
-  showAdd: boolean,
   options?: LabTestColumnOptions
 ): ColumnDef<labTest>[] {
-  const {
-    onSelectTest,
-    showAddForLabPanels,
-    setShowAddForLabPanels,
-    data,
-    setData,
-    setAddError,
-    pagination,
-    setPagination,
-    visit_id,
-    panelResults,
-    setPanelResults,
-    standAloneTestResults,
-    setStandAloneTestResults,
-    onAddedRefresh,
-    showTestsTable,
-    setShowTestsTable,
-    setTotalPages,
-    setTotalNumberOfTests,
-    labTestCategoryOptions,
-    existingLabTestTypeIds,
-    markExistingLabTestIdsDirty,
-    setUpdatedInvoiceData,
-    setCurrency,
-  } = options ?? {};
+  const { labTestCategoryOptions } = options ?? {};
   type BoundsNV =
     | upper_and_lower_bound_only
     | upper_bound_only
@@ -493,11 +392,6 @@ export function getLabTestColumns(
           </Link>
         );
       },
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = (rowA.getValue(columnId) as string).toLowerCase();
-        const b = (rowB.getValue(columnId) as string).toLowerCase();
-        return a.localeCompare(b);
-      },
     },
     {
       accessorKey: "nssf_id",
@@ -511,11 +405,6 @@ export function getLabTestColumns(
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = Number(rowA.getValue(columnId)) || 0;
-        const b = Number(rowB.getValue(columnId)) || 0;
-        return a - b;
-      },
     },
     {
       accessorKey: "lab_test_category_name",
@@ -530,11 +419,6 @@ export function getLabTestColumns(
           options={labTestCategoryOptions}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = ((rowA.getValue(columnId) as string) || "").toLowerCase();
-        const b = ((rowB.getValue(columnId) as string) || "").toLowerCase();
-        return a.localeCompare(b);
-      },
     },
     {
       accessorKey: "unit",
@@ -548,11 +432,6 @@ export function getLabTestColumns(
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = (rowA.getValue(columnId) as string).toLowerCase();
-        const b = (rowB.getValue(columnId) as string).toLowerCase();
-        return a.localeCompare(b);
-      },
     },
     {
       accessorKey: "price",
@@ -566,25 +445,21 @@ export function getLabTestColumns(
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = Number(rowA.getValue(columnId)) || 0;
-        const b = Number(rowB.getValue(columnId)) || 0;
-        return a - b;
-      },
     },
     {
       id: "normal_value",
       header: ({ column }) => (
         <ColumnFilter
-          withFilter
+          withFilter={false}
           column={column}
-          placeholder="Search normal value"
+          placeholder=""
           label="Normal Value"
           showFilter={!!showFilters[column.id]}
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
       accessorFn: (row) => toNormalValueText(row),
+      enableSorting: false,
       cell: ({ row }) => {
         const list = row.original.normal_value_list ?? [];
         if (!list.length) return <span className="text-gray-400">—</span>;
@@ -596,146 +471,22 @@ export function getLabTestColumns(
           </div>
         );
       },
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = ((rowA.getValue(columnId) as string) || "").toLowerCase();
-        const b = ((rowB.getValue(columnId) as string) || "").toLowerCase();
-        return a.localeCompare(b);
-      },
     },
 
     {
       id: "actions",
       enableSorting: false,
       header: () => <div className="text-xl mt-4 text-center">Actions</div>,
-      cell: ({ row }) => {
-        const { lab_test_id } = row.original;
-
-        const items: {
-          label: string;
-          onClick: () => void;
-          className?: string;
-        }[] = [];
-
-        if (showAdd) {
-          items.push({
-            label: "Add",
-            className: "text-blue-600",
-            onClick: () => {
-              if (onSelectTest) {
-                onSelectTest(row.original);
-                return;
-              }
-              if (
-                !pagination ||
-                !setPagination ||
-                !visit_id ||
-                !setAddError ||
-                !standAloneTestResults ||
-                !setStandAloneTestResults ||
-                !panelResults ||
-                !setPanelResults ||
-                !setShowTestsTable ||
-                !setTotalNumberOfTests ||
-                !showTestsTable ||
-                !setTotalPages
-              ) {
-                return setError?.(
-                  "Cannot add test, one of the parameters is not given"
-                );
-              }
-              handleAddLabTest({
-                pagination,
-                setPagination,
-                visit_id,
-                setAddError,
-                panelResults,
-                setPanelResults,
-                standAloneTestResults,
-                setStandAloneTestResults,
-                setShowTestsTable,
-                // setTotalNumberOfTests,
-                setError,
-                showTestsTable,
-                existingLabTestTypeIds,
-                markExistingLabTestIdsDirty,
-                // setTotalPages,
-                lab_test_id,
-                refreshResults: onAddedRefresh,
-                setUpdatedInvoiceData,
-                setCurrency,
-              });
-            },
-          });
-        } else if (
-          showAddForLabPanels &&
-          setAddError &&
-          setData &&
-          data &&
-          setShowAddForLabPanels
-        ) {
-          items.push({
-            label: "Add",
-            className: "text-blue-600",
-            onClick: () =>
-              handleAdd({
-                lab_test_id,
-                lab_test: row.original,
-                data,
-                setAddError,
-                setShowAddForLabPanels,
-                setData,
-                setError,
-              }),
-          });
-        } else {
-          items.push({
-            label: "Delete",
-            className: "text-red-600",
-            onClick: () =>
+      cell: ({ row }) => (
+        <div className="flex justify-center">
+          <ActionButton type="button" onClick={() =>
               handleDeleteLabTest({
-                elementID: lab_test_id,
+                elementID: row.original.lab_test_id,
                 setError,
-              }),
-          });
-        }
-        if (items.length == 1) {
-          return (
-            <div className="flex justify-center">
-              {items[0].label == "Add" &&
-                items.map((item) => (
-                  <button
-                    className={tableHandleButton}
-                    onClick={() => item.onClick()}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              {/* {items.map((item) => (
-                <button
-                  className={tableHandleButton}
-                  onClick={() => item.onClick()}
-                >
-                  {item.label}
-                </button>
-              ))} */}
-              {!showAddForLabPanels && !showAdd && (
-                <ActionButton type="button" onClick={() =>
-                    handleDeleteLabTest({
-                      elementID: lab_test_id,
-                      setError,
-                    })
-                  } title="Delete lab test" aria-label="Delete lab test" variant="remove" icon={RemoveActionIcon}></ActionButton>
-              )}
-            </div>
-          );
-        } else {
-          return (
-            <div className="flex justify-center gap-4">
-              <MeatballsMenu items={items} />
-            </div>
-          );
-        }
-      },
+              })
+            } title="Delete lab test" aria-label="Delete lab test" variant="remove" icon={RemoveActionIcon}></ActionButton>
+        </div>
+      ),
     },
   ];
 }
@@ -767,11 +518,6 @@ export function getLabTestCategoryColumns(
             {labTestCategoryName}
           </Link>
         );
-      },
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = (rowA.getValue(columnId) as string).toLowerCase();
-        const b = (rowB.getValue(columnId) as string).toLowerCase();
-        return a.localeCompare(b);
       },
     },
 
@@ -813,7 +559,8 @@ export function getVisitsColumns(
   navigate: NavigateFunction,
   showFilters: Record<string, boolean>,
   toggleFilter: (id: string) => void,
-  setError: React.Dispatch<React.SetStateAction<string>>
+  setError: React.Dispatch<React.SetStateAction<string>>,
+  onPostedChange: (visitId: string, posted: boolean) => void
 ): ColumnDef<visitData>[] {
   return [
     {
@@ -867,11 +614,7 @@ export function getVisitsColumns(
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = (rowA.getValue(columnId) as string).toLowerCase();
-        const b = (rowB.getValue(columnId) as string).toLowerCase();
-        return a.localeCompare(b);
-      },
+      enableSorting: false,
     },
     {
       accessorKey: "insurance_company_name",
@@ -885,11 +628,7 @@ export function getVisitsColumns(
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = (rowA.getValue(columnId) as string).toLowerCase();
-        const b = (rowB.getValue(columnId) as string).toLowerCase();
-        return a.localeCompare(b);
-      },
+      enableSorting: false,
     },
     {
       accessorKey: "patient.phone_number",
@@ -904,11 +643,7 @@ export function getVisitsColumns(
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = (rowA.getValue(columnId) as string).toLowerCase();
-        const b = (rowB.getValue(columnId) as string).toLowerCase();
-        return a.localeCompare(b);
-      },
+      enableSorting: false,
     },
     {
       accessorKey: "total_price_with_insurance",
@@ -916,10 +651,7 @@ export function getVisitsColumns(
         const visitId = row.original.visit_id;
         const currency = row.original.currency ?? "USD";
         const raw = row.original.total_price_with_insurance ?? 0;
-        const value =
-          currency === "USD"
-            ? `${raw.toFixed(2)} $`
-            : `${raw.toLocaleString("en-US", { maximumFractionDigits: 0 })} LBP`;
+        const value = formatMoney(raw, currency);
         return (
           <button
             type="button"
@@ -941,20 +673,11 @@ export function getVisitsColumns(
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = parseFloat(rowA.getValue(columnId) as string) || 0;
-        const b = parseFloat(rowB.getValue(columnId) as string) || 0;
-        return a - b;
-      },
+      enableSorting: false,
     },
     {
       accessorKey: "total_paid",
-      cell: ({ row }) => {
-        const currency = row.original.currency ?? "$";
-        if (currency === "USD")
-          return `${row.original.total_paid.toFixed(2)} $`;
-        else return `${row.original.total_paid.toLocaleString("en-US", { maximumFractionDigits: 0 })} LBP`;
-      },
+      cell: ({ row }) => formatMoney(row.original.total_paid, row.original.currency ?? "USD"),
       header: ({ column }) => (
         <ColumnFilter
           withFilter={false}
@@ -965,11 +688,7 @@ export function getVisitsColumns(
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = parseFloat(rowA.getValue(columnId) as string) || 0;
-        const b = parseFloat(rowB.getValue(columnId) as string) || 0;
-        return a - b;
-      },
+      enableSorting: false,
     },
     {
       id: "remaining",
@@ -990,10 +709,7 @@ export function getVisitsColumns(
         const net = row.original.total_price_with_insurance ?? 0;
         const paid = row.original.total_paid ?? 0;
         const remaining = Math.max(0, net - paid);
-        const value =
-          currency === "USD"
-            ? `${remaining.toFixed(2)} $`
-            : `${remaining.toLocaleString("en-US", { maximumFractionDigits: 0 })} LBP`;
+        const value = formatMoney(remaining, currency);
 
         return (
           <span className={remaining !== 0 ? "text-red-600" : undefined}>
@@ -1001,11 +717,7 @@ export function getVisitsColumns(
           </span>
         );
       },
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = rowA.getValue<number>(columnId) ?? 0;
-        const b = rowB.getValue<number>(columnId) ?? 0;
-        return a - b;
-      },
+      enableSorting: false,
     },
     {
       accessorKey: "completed_tests_results",
@@ -1024,15 +736,7 @@ export function getVisitsColumns(
           </Link>
         );
       },
-      sortingFn: (rowA, rowB) => {
-        const a =
-          rowA.original.completed_tests_results /
-          rowA.original.total_tests_results;
-        const b =
-          rowB.original.completed_tests_results /
-          rowB.original.total_tests_results;
-        return a - b;
-      },
+      enableSorting: false,
       header: ({ column }) => (
         <ColumnFilter
           withFilter={false}
@@ -1055,7 +759,8 @@ export function getVisitsColumns(
           <div className="flex justify-center gap-4">
             <PostResultCheckbox
               visitId={visit_id}
-              initialPosted={posted}
+              posted={posted}
+              onPostedChange={onPostedChange}
               setError={setError}
             />
             <ActionButton type="button" onClick={() =>
@@ -1130,8 +835,7 @@ export function getFinancialTransactionColumns(
     {
       accessorKey: "date",
       cell: ({ row, getValue }) => {
-        const iso = getValue<string>() ?? "";
-        const dateOnly = iso.split("T")[0];
+        const dateOnly = labDay(getValue<string>() ?? "");
         const transactionId = row.original.id;
         const category = row.original.category;
 
@@ -1151,11 +855,6 @@ export function getFinancialTransactionColumns(
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = (rowA.getValue(columnId) as string).toLowerCase();
-        const b = (rowB.getValue(columnId) as string).toLowerCase();
-        return a.localeCompare(b);
-      },
     },
     {
       accessorKey: "type",
@@ -1170,11 +869,6 @@ export function getFinancialTransactionColumns(
           options={typeOptions}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = (rowA.getValue(columnId) as string).toLowerCase();
-        const b = (rowB.getValue(columnId) as string).toLowerCase();
-        return a.localeCompare(b);
-      },
     },
     {
       accessorKey: "category",
@@ -1189,11 +883,6 @@ export function getFinancialTransactionColumns(
           options={categoryOptions}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = (rowA.getValue(columnId) as string).toLowerCase();
-        const b = (rowB.getValue(columnId) as string).toLowerCase();
-        return a.localeCompare(b);
-      },
     },
     {
       accessorKey: "amount",
@@ -1201,10 +890,7 @@ export function getFinancialTransactionColumns(
         const currency = row.original.currency ?? "USD";
         const type = (row.original.type ?? "").toLowerCase();
 
-        const amountText =
-          currency === "USD"
-            ? `${row.original.amount.toFixed(2)} $`
-            : `${row.original.amount.toLocaleString("en-US", { maximumFractionDigits: 0 })} LBP`;
+        const amountText = formatMoney(row.original.amount, currency);
 
         const amountClass =
           type === "expense"
@@ -1225,11 +911,6 @@ export function getFinancialTransactionColumns(
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = parseFloat(rowA.getValue(columnId) as string) || 0;
-        const b = parseFloat(rowB.getValue(columnId) as string) || 0;
-        return a - b;
-      },
     },
     {
       accessorKey: "description",
@@ -1243,11 +924,6 @@ export function getFinancialTransactionColumns(
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = (rowA.getValue(columnId) as string).toLowerCase();
-        const b = (rowB.getValue(columnId) as string).toLowerCase();
-        return a.localeCompare(b);
-      },
     },
     {
       accessorKey: "currency",
@@ -1262,11 +938,6 @@ export function getFinancialTransactionColumns(
           options={currencyOptions}
         />
       ),
-      sortingFn: (rowA, rowB, columnId) => {
-        const a = (rowA.getValue(columnId) as string).toLowerCase();
-        const b = (rowB.getValue(columnId) as string).toLowerCase();
-        return a.localeCompare(b);
-      },
     },
     {
       id: "actions",
@@ -1321,15 +992,7 @@ export function getVisitsColumnsUser(
     },
     {
       accessorKey: "total_price_with_insurance",
-      cell: ({ row }) => {
-        const currency = row.original.currency ?? "$";
-        if (currency === "USD")
-          return `${row.original.total_price_with_insurance.toFixed(2)} $`;
-        else
-          return `${row.original.total_price_with_insurance.toLocaleString(
-            "en-US"
-          )} LBP`;
-      },
+      cell: ({ row }) => formatMoney(row.original.total_price_with_insurance, row.original.currency ?? "USD"),
       header: ({ column }) => (
         <ColumnFilter
           withFilter={false}

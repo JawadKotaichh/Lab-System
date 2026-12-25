@@ -14,7 +14,7 @@ import { fetchVisitEditor, fetchResultList, localToday } from "../utils";
 import PatientInfo from "./PatientInfo";
 import Prices, { invoiceNet } from "./Prices";
 import TestResultsList, { type ResultTarget } from "./TestResultsList";
-import AddTestResultTable from "./AddTestResultTable";
+import AddTestsWindow from "../AddTestsWindow";
 import LabPanelsTable from "./LabPanelsTable";
 import LoadingPage from "../LoadingPage/LoadingPage";
 import SaveFeedback, { type SaveState } from "./SaveFeedback";
@@ -86,14 +86,17 @@ function validateResultIdentifiers(results: resultListData) {
   }
 }
 const dateOnly = (date: unknown) => String(date).split("T")[0];
+// The page only shows the day. Keep the saved time, so visits on the same day stay in order.
+const withSavedTime = (day: string, saved: unknown) => `${day}T${String(saved).split("T")[1] ?? "00:00:00"}`;
 export function editsFrom(source: Source): VisitEdits {
   const invoice = source.invoice.invoice_data;
   const testIds = new Set(source.results.list_of_standalone_test_results.map(test => test.lab_test_type_id));
   const panelIds = new Set(source.results.list_of_panel_results.map(panel => panel.lab_panel_id));
   return {
     tests: source.results.list_of_standalone_test_results.map(t => ({ ...t,
-      lab_test_type: { ...(invoice.list_of_tests.find(x => x.lab_test_id === t.lab_test_type_id) ?? t.lab_test_type),
-        lab_test_category_name: t.lab_test_type.lab_test_category_name ?? invoice.list_of_tests.find(x => x.lab_test_id === t.lab_test_type_id)?.lab_test_category_name },
+      // Same unit and normal values as the result PDF. Only the price comes from the invoice.
+      lab_test_type: { ...t.lab_test_type,
+        price: invoice.list_of_tests.find(x => x.lab_test_id === t.lab_test_type_id)?.price ?? t.lab_test_type.price },
     })),
     panels: source.results.list_of_panel_results.map(p => {
       const prior = invoice.list_of_lab_panels.find(x => x.id === p.lab_panel_id);
@@ -108,6 +111,15 @@ export function editsFrom(source: Source): VisitEdits {
       .filter(item => panelIds.has(item.panel_id))
       .map(item => [item.panel_id, String(item.new_price)])),
   };
+}
+// A save can stop after the tests are stored and before the bill is.
+export function billMatchesTests({ results, invoice }: Source): boolean {
+  const same = (billed: string[], ordered: string[]) =>
+    billed.length === ordered.length && billed.every(id => ordered.includes(id));
+  return same(invoice.invoice_data.list_of_tests.map(test => test.lab_test_id),
+      results.list_of_standalone_test_results.map(test => test.lab_test_type_id))
+    && same(invoice.invoice_data.list_of_lab_panels.map(panel => panel.id),
+      results.list_of_panel_results.map(panel => panel.lab_panel_id));
 }
 const resultValues = (edits: VisitEdits) => new Map([
   ...edits.tests.map(test => ({ test, panelId: "" })),
@@ -131,8 +143,10 @@ export function editSignature(edits: VisitEdits): string {
     Object.entries(edits.panelPrices).map(([id, price]) => [id, numeric(price)]).sort()]);
 }
 function invoiceFor(source: Source, edits: VisitEdits): updateInvoiceData {
+  // The invoice keeps the test details it was saved with.
+  const savedTests = new Map(source.invoice.invoice_data.list_of_tests.map(test => [test.lab_test_id, test]));
   return { ...source.invoice.invoice_data,
-    list_of_tests: edits.tests.map(t => t.lab_test_type),
+    list_of_tests: edits.tests.map(t => ({ ...(savedTests.get(t.lab_test_type_id) ?? t.lab_test_type), price: t.lab_test_type.price })),
     list_of_lab_panels: edits.panels.map(p => ({ id: p.lab_panel_id, nssf_id: p.nssf_id ?? 0,
       panel_name: p.lab_panel_name, lab_panel_price: p.lab_panel_price, lab_panel_category_id: p.lab_panel_category_id,
       lab_tests: p.list_of_test_results.map(t => t.lab_test_type) })),
@@ -221,8 +235,9 @@ export async function saveVisitEdits(visitId: string, baseline: Source, edits: V
       throw error;
     }
   }
-  await api.put(`/visits/${visitId}`, { visit_date: `${edits.visitDate}T00:00:00`, report_date: `${edits.reportDate}T00:00:00` });
-  const invoiceUpdate = { ...invoiceFor(current, edits), visit_date: `${edits.visitDate}T00:00:00` };
+  const visitDate = withSavedTime(edits.visitDate, current.results.visit_date);
+  await api.put(`/visits/${visitId}`, { visit_date: visitDate, report_date: withSavedTime(edits.reportDate, current.results.report_date) });
+  const invoiceUpdate = { ...invoiceFor(current, edits), visit_date: visitDate };
   await api.put(`/invoices/${visitId}/update_invoice`, edits.finalTotal === undefined
     ? invoiceUpdate
     : { ...invoiceUpdate, adjustment_minor: undefined, final_total: Number(edits.finalTotal) });
@@ -257,6 +272,11 @@ export function paginateVisitResults(edits: VisitEdits, pageIndex: number, pageS
 
 export default function EditVisitPage() {
   const { visit_id } = useParams<{ visit_id: string }>();
+  // Each visit gets its own editor, so one visit's data never shows under another.
+  return <VisitEditor key={visit_id} visit_id={visit_id} />;
+}
+
+function VisitEditor({ visit_id }: { visit_id?: string }) {
   const [source, setSource] = useState<Source | null>(null);
   const [edits, setEdits] = useState<VisitEdits | null>(null);
   const [loading, setLoading] = useState(true);
@@ -269,7 +289,8 @@ export default function EditVisitPage() {
   const [saving, setSaving] = useState(false);
   const [requiresReview, setRequiresReview] = useState(false);
   const baseline = useRef<Source | null>(null);
-  const dirty = Boolean(source && edits && editSignature(edits) !== editSignature(editsFrom(source)));
+  const billOutdated = Boolean(source && !billMatchesTests(source));
+  const dirty = billOutdated || Boolean(source && edits && editSignature(edits) !== editSignature(editsFrom(source)));
   const blocker = useBlocker(({ currentLocation, nextLocation }) => (dirty || saving) && currentLocation.pathname !== nextLocation.pathname);
   const load = useCallback(async () => {
     if (!visit_id) return;
@@ -346,21 +367,15 @@ export default function EditVisitPage() {
   };
   if (loading) return <LoadingPage title="Loading visit ..." />;
   if (!source || !edits || !invoice || !visit_id) return <div className="p-8"><p role="alert">{error || "Visit not found"}</p><button onClick={() => void load()} className="mt-4 underline">Retry</button></div>;
-  const patient = source.results.patient;
+  // The insurer this visit is billed to.
+  const patient = { ...source.results.patient, insurance_company_name: source.invoice.patient.insurance_company_name };
   const allIds = new Set(rows(edits).map(x => x.lab_test_type_id));
-  const addTest = (test: labTest) => {
-    if (allIds.has(test.lab_test_id)) { setError("That test is already included in this visit."); return; }
-    change(previous => ({ ...previous, tests: [...previous.tests, { lab_test_result_id: `pending-${test.lab_test_id}`, lab_test_type_id: test.lab_test_id, lab_test_type: test, result: "" }] }));
-    setShowTests(false);
-  };
-  const addPanel = (panel: labPanel) => {
-    try {
-      const next = addVisitPanel(edits, panel);
-      change(() => next);
-      setShowPanels(false);
-    } catch (error) {
-      setError(error instanceof Error ? error.message : "Could not add this lab panel.");
-    }
+  const addTests = (tests: labTest[]) => change(previous => ({ ...previous, tests: [...previous.tests, ...tests.map(test => ({
+    lab_test_result_id: `pending-${test.lab_test_id}`, lab_test_type_id: test.lab_test_id, lab_test_type: test, result: "",
+  }))] }));
+  const addPanels = (panels: labPanel[]) => {
+    const next = panels.reduce(addVisitPanel, edits);
+    change(() => next);
   };
   const resultPage = paginateVisitResults(edits, pagination.pageIndex, pagination.pageSize);
   return <div className="p-4 pb-40 sm:p-8 sm:pb-40 bg-white">
@@ -368,6 +383,7 @@ export default function EditVisitPage() {
       <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm ${dirty ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"}`}>{dirty ? <Circle className="h-3 w-3 fill-current" /> : <CheckCircle2 className="h-4 w-4" />}{dirty ? "Unsaved changes" : "Up to date"}</span>
     </div>
     {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
+    {billOutdated && !saving && <p role="alert" className="mb-4 rounded-lg bg-amber-50 p-3 text-amber-800">The bill does not match the tests in this visit. Save changes to update it.</p>}
     <ValidationSummary validation={validation} />
     <fieldset disabled={saving} className="min-w-0 border-0 p-0">
       <PatientInfo validation={validation} patientData={patient} visitDate={edits.visitDate} reportDate={edits.reportDate} onVisitDateChange={value => change(p => ({ ...p, visitDate: value }))} onReportDateChange={value => change(p => ({ ...p, reportDate: value }))} />
@@ -391,8 +407,8 @@ export default function EditVisitPage() {
         onResultChange={(target, value) => change(previous => updateVisitResult(previous, target, value))} /></TableBox>
       <Pagination currentPage={resultPage.pageIndex + 1} totalPages={resultPage.totalPages} pageSize={pagination.pageSize} TotalNumberOfPaginatedItems={resultPage.total} setCurrentPage={page => setPagination(p => ({ ...p, pageIndex: page - 1 }))} setPageSize={size => setPagination({ pageIndex: 0, pageSize: size })} />
     </fieldset>
-    {showTests && <AddTestResultTable onSelectTest={addTest} showTestsTable showAdd visit_id={visit_id} error={error} addError={error} setError={setError} setAddError={setError} setShowTestsTable={setShowTests} existingLabTestTypeIds={allIds} standAloneTestResults={edits.tests} panelResults={edits.panels} setStandAloneTestResults={() => {}} setPanelResults={() => {}} refreshResults={async () => {}} markExistingLabTestIdsDirty={() => {}} setUpdatedInvoiceData={() => {}} setCurrency={() => {}} />}
-    {showPanels && <LabPanelsTable onSelectPanel={addPanel} pagination={pagination} visit_id={visit_id} showPanelsTable setShowPanelsTable={setShowPanels} panelResults={edits.panels} setPanelResults={() => {}} setStandAloneTestResults={() => {}} setTotalNumberOfTests={() => {}} refreshResults={async () => {}} markExistingLabTestIdsDirty={() => {}} setUpdatedInvoiceData={() => {}} setCurrency={() => {}} />}
+    {showTests && <AddTestsWindow existingIds={allIds} existingNote="Already in this visit" onAdd={addTests} onClose={() => setShowTests(false)} />}
+    {showPanels && <LabPanelsTable existingPanelIds={new Set(edits.panels.map(panel => panel.lab_panel_id))} existingTestIds={allIds} onAdd={addPanels} onClose={() => setShowPanels(false)} />}
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white px-4 py-4 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3"><div aria-live="polite"><SaveFeedback state={feedback} onRetry={!requiresReview ? () => void save() : undefined} /></div>
         <div className="ml-auto flex items-center gap-3">

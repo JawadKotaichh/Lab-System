@@ -10,6 +10,7 @@ import type {
 import { fetchResultList } from "../utils";
 import ResultList from "./Result";
 import ShowWithSignature from "../ShowWithSignature";
+import WithSignatureImages from "../WithSignatureImages";
 import LoadingPage from "../LoadingPage/LoadingPage";
 
 export default function ResultContainer() {
@@ -74,14 +75,16 @@ export default function ResultContainer() {
         />
       )}
       {!showSignatureOption && (
-        <ResultList
-          showSignature={showSignature}
-          report_date={reportDate}
-          patient={patient!}
-          list_of_panel_results={listOfPanelResults}
-          list_of_standalone_test_results={listOfStandAloneTestResults}
-          visit_date={visitDate}
-        />
+        <WithSignatureImages show={showSignature}>
+          <ResultList
+            showSignature={showSignature}
+            report_date={reportDate}
+            patient={patient!}
+            list_of_panel_results={listOfPanelResults}
+            list_of_standalone_test_results={listOfStandAloneTestResults}
+            visit_date={visitDate}
+          />
+        </WithSignatureImages>
       )}
     </div>
   );

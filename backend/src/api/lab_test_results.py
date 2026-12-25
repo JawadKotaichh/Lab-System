@@ -1,8 +1,10 @@
 from collections import defaultdict
+from hashlib import sha256
 from ..visit_read import VisitReadContext
 from math import ceil
 from pydantic import BaseModel, Field
-from fastapi import APIRouter, Depends, HTTPException, Path, status
+from pymongo.errors import DuplicateKeyError
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, status
 
 from ..schemas.schema_Patient import Patient
 from ..models import lab_test_result as DBLab_test_result
@@ -26,10 +28,16 @@ from fastapi_pagination.ext.beanie import apaginate
 from typing import Any, Dict, List
 from beanie import PydanticObjectId
 from .deps import get_current_principal, require_admin, require_visit_access
+from .result_suggestions import count_results
 from ..schemas.financial_types import round_money
 
 class _PreviousVisit(BaseModel):
     id: PydanticObjectId = Field(alias="_id")
+
+
+def _result_id(visit_id: PydanticObjectId, test_id: PydanticObjectId) -> PydanticObjectId:
+    """The same test in the same visit always gets this ID, so it cannot be saved twice."""
+    return PydanticObjectId(sha256(f"{visit_id}:{test_id}".encode()).digest()[:12])
 
 
 router = APIRouter(
@@ -81,6 +89,7 @@ async def create_lab_panel_result(visit_id: str, lab_panel_id: str):
 
     # Retrying a partially completed save adds only the missing panel members.
     existing_ids = {row.lab_test_type_id for row in existing}
+    added = []
     for test_id in list_of_test_type_ids:
         if not PydanticObjectId.is_valid(test_id):
             raise HTTPException(
@@ -90,17 +99,22 @@ async def create_lab_panel_result(visit_id: str, lab_panel_id: str):
         if PydanticObjectId(test_id) in existing_ids:
             continue
         db_lab_test_result = DBLab_test_result(
+            id=_result_id(PydanticObjectId(visit_id), PydanticObjectId(test_id)),
             lab_panel_id=db_lab_panel.id,
             lab_test_type_id=PydanticObjectId(test_id),
             visit_id=PydanticObjectId(visit_id),
             result="",
         )
-        new_lab_test_result = await db_lab_test_result.insert()
-        if not new_lab_test_result:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Error Creation Lab test Results for lab test id {test_id} for lab panel {lab_panel_id}",
-            )
+        try:
+            await db_lab_test_result.insert()
+        except DuplicateKeyError:
+            # Someone added this test at the same moment.
+            saved = await DBLab_test_result.get(db_lab_test_result.id)
+            if saved is not None and saved.lab_panel_id == db_lab_panel.id:
+                continue
+            await DBLab_test_result.find({"_id": {"$in": added}}).delete()
+            raise HTTPException(409, "A test in this panel was just added to the visit. Reload the visit and try again.")
+        added.append(db_lab_test_result.id)
 
 
 @router.post(
@@ -110,7 +124,7 @@ async def create_lab_panel_result(visit_id: str, lab_panel_id: str):
     summary="Create a new lab test result for a patient in a visit",
     dependencies=[Depends(require_admin)],
 )
-async def create_lab_test_result(visit_id: str, data: Lab_test_result):
+async def create_lab_test_result(visit_id: str, data: Lab_test_result, background_tasks: BackgroundTasks):
     if not PydanticObjectId.is_valid(visit_id):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -149,13 +163,24 @@ async def create_lab_test_result(visit_id: str, data: Lab_test_result):
             detail=f"Visit {visit_id} is not found",
         )
     db_lab_test_result = DBLab_test_result(
+        id=_result_id(visit.id, test.id),
         lab_test_type_id=PydanticObjectId(data.lab_test_type_id),
         visit_id=PydanticObjectId(visit_id),
         result=data.result,
         lab_panel_id=None,
     )
-    new_lab_test_result = await db_lab_test_result.insert()
-    return new_lab_test_result
+    try:
+        created = await db_lab_test_result.insert()
+    except DuplicateKeyError:
+        # Someone added this test at the same moment.
+        saved = await DBLab_test_result.get(db_lab_test_result.id)
+        if saved is None:
+            raise HTTPException(409, "This test just changed. Reload the visit and try again.")
+        if saved.lab_panel_id is not None:
+            raise HTTPException(409, "This test is already included in a panel")
+        return saved
+    background_tasks.add_task(count_results, [(test.id, data.result)])
+    return created
 
 
 @router.get(
@@ -208,7 +233,7 @@ async def get_completed_and_total_results(visit_id: str):
         lab_test = lab_test_types_by_id.get(item.lab_test_type_id)
         if lab_test is not None:
             totalPrice += lab_test.price
-        if item.result != "":
+        if item.result.strip():
             completed += 1
     FinalTotalPrice = round_money(totalPrice * insurance_company.rate)
     output: Dict[str, Any] = {
@@ -232,10 +257,19 @@ async def get_result_list(
 ):
     if include_incomplete:
         require_admin(principal)
-    return await build_result_list(visit_id, db_visit, include_incomplete)
+    return await build_result_list(
+        visit_id, db_visit, include_incomplete,
+        posted_history_only=principal["role"] != "admin",
+    )
 
 
-async def build_result_list(visit_id: str, db_visit: DBVisit, include_incomplete: bool, context: VisitReadContext | None = None):
+async def build_result_list(
+    visit_id: str,
+    db_visit: DBVisit,
+    include_incomplete: bool,
+    context: VisitReadContext | None = None,
+    posted_history_only: bool = False,
+):
     visit_oid = db_visit.id
 
     db_patient = context.patient if context is not None else await DBPatient.find_one(DBPatient.id == db_visit.patient_id)
@@ -250,9 +284,12 @@ async def build_result_list(visit_id: str, db_visit: DBVisit, include_incomplete
 
     prev_results_map = {}
     if current_test_type_ids:
-        previous_visits = await DBVisit.find({
+        previous_filter: dict[str, Any] = {
             "patient_id": db_patient.id, "visit_date": {"$lt": db_visit.visit_date},
-        }).project(_PreviousVisit).to_list()
+        }
+        if posted_history_only:
+            previous_filter["posted"] = True
+        previous_visits = await DBVisit.find(previous_filter).project(_PreviousVisit).to_list()
         previous_ids = [visit.id for visit in previous_visits]
         if previous_ids:
             pipeline = [
@@ -260,6 +297,8 @@ async def build_result_list(visit_id: str, db_visit: DBVisit, include_incomplete
                     "$match": {
                         "lab_test_type_id": {"$in": list(current_test_type_ids)},
                         "visit_id": {"$in": previous_ids},
+                        # Skip blank results, so they do not hide an older real one.
+                        "result": {"$regex": r"\S"},
                     }
                 },
                 {
@@ -588,22 +627,6 @@ async def get_Lab_test_results_with_page_size(
         total_pages=total_pages,
     )
     return output
-
-
-@router.put(
-    "/{lab_test_result_id}",
-    dependencies=[Depends(require_admin)],
-)
-async def set_result(lab_test_result_id: str, result: str):
-    if not PydanticObjectId.is_valid(lab_test_result_id):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid lab_test_result ID",
-        )
-    _ = await DBLab_test_result.find_one(
-        DBLab_test_result.id == PydanticObjectId(lab_test_result_id)
-    ).update({"$set": {"result": result}})
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get(

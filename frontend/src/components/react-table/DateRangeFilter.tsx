@@ -97,29 +97,28 @@ export function DateRangeFilter<TData>({
           </button>
         )}
 
-        <button
-          type="button"
-          className={` p-1 ${sortDir ? "text-blue-600" : "text-gray-500"} ${
-            canSort ? "cursor-pointer" : "cursor-not-allowed"
-          }`}
-          onClick={canSort ? column.getToggleSortingHandler() : undefined}
-          disabled={!canSort}
-          aria-label={
-            sortDir === "asc"
-              ? "Sorted ascending, click to toggle"
-              : sortDir === "desc"
-              ? "Sorted descending, click to toggle"
-              : "Click to sort"
-          }
-        >
-          {sortDir === "asc" ? (
-            <ArrowUp className="w-5 h-5" />
-          ) : sortDir === "desc" ? (
-            <ArrowDown className="w-5 h-5" />
-          ) : (
-            <ArrowUpDown className="w-5 h-5" />
-          )}
-        </button>
+        {canSort && (
+          <button
+            type="button"
+            className={`p-1 cursor-pointer ${sortDir ? "text-blue-600" : "text-gray-500"}`}
+            onClick={column.getToggleSortingHandler()}
+            aria-label={
+              sortDir === "asc"
+                ? "Sorted ascending, click to toggle"
+                : sortDir === "desc"
+                ? "Sorted descending, click to toggle"
+                : "Click to sort"
+            }
+          >
+            {sortDir === "asc" ? (
+              <ArrowUp className="w-5 h-5" />
+            ) : sortDir === "desc" ? (
+              <ArrowDown className="w-5 h-5" />
+            ) : (
+              <ArrowUpDown className="w-5 h-5" />
+            )}
+          </button>
+        )}
       </div>
 
       {showFilter && (

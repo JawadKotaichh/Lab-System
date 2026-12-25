@@ -1,5 +1,5 @@
 import { Image, StyleSheet, Text, View } from "@react-pdf/renderer";
-import { baseURLL } from "../api";
+import { getSignatureImages } from "./signatureImages";
 
 const styles = StyleSheet.create({
   block: { position: "relative", alignItems: "flex-end", height: 125 },
@@ -8,11 +8,13 @@ const styles = StyleSheet.create({
   label: { position: "absolute", top: 110, right: 0, width: 110, fontSize: 12, textAlign: "center" },
 });
 
+// The page around the PDF must load the images first, with WithSignatureImages.
 export default function PdfSignature({ show }: { show?: boolean }) {
+  const images = show ? getSignatureImages() : null;
   return <View style={styles.block} wrap={false}>
-    {show && <>
-      <Image src={`${baseURLL}/branding/lab_signature`} style={styles.stamp} />
-      <Image src={`${baseURLL}/branding/signature`} style={styles.signature} />
+    {images && <>
+      <Image src={images.stamp} style={styles.stamp} />
+      <Image src={images.signature} style={styles.signature} />
     </>}
     <Text style={styles.label}>Signature</Text>
   </View>;

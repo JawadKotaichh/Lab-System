@@ -4,7 +4,6 @@ import {
   useReactTable,
   getCoreRowModel,
   getPaginationRowModel,
-  getSortedRowModel,
 } from "@tanstack/react-table";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { labTest } from "../types";
@@ -25,7 +24,7 @@ import {
 } from "../../hooks/useLabTestCategoryOptions";
 import GenericTable from "../react-table/GeneralTable";
 import { handleCreateLabTest } from "../Function";
-import { usePersistedTableState } from "../../hooks/usePersistedTableState";
+import { sortParams, usePersistedTableState } from "../../hooks/usePersistedTableState";
 
 const LabTestTable = () => {
   const [data, setData] = useState<labTest[]>([]);
@@ -66,7 +65,6 @@ const LabTestTable = () => {
     showFilters,
     toggleFilter,
     setError,
-    false,
     { labTestCategoryOptions }
   ), [navigate, showFilters, toggleFilter, setError, labTestCategoryOptions]);
 
@@ -77,12 +75,12 @@ const LabTestTable = () => {
     state: { pagination, columnFilters, sorting },
     manualPagination: true,
     manualFiltering: true,
-    manualSorting: false,
+    manualSorting: true,
+    enableMultiSort: false,
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
     onColumnFiltersChange: setColumnFilters,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
   });
 
@@ -96,7 +94,7 @@ const LabTestTable = () => {
         const res = await fetchLabTestTypePaginated(
           pagination.pageIndex + 1,
           pagination.pageSize,
-          filters,
+          { ...filters, ...sortParams(sorting) },
           controller.signal
         );
         if (controller.signal.aborted) return;
@@ -112,7 +110,7 @@ const LabTestTable = () => {
 
     void loadPage();
     return () => controller.abort();
-  }, [pagination.pageIndex, pagination.pageSize, columnFilters, refreshKey]);
+  }, [pagination.pageIndex, pagination.pageSize, columnFilters, sorting, refreshKey]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

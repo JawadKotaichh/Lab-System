@@ -140,11 +140,12 @@ export const useFinancialTransactionsOptions = () => {
 
 
 
-export const buildFinancialTransactionsFilters = (
+// For tables with a date range filter.
+export const buildDateRangeFilters = (
   columnFilters: ColumnFiltersState
 ): Record<string, string> =>
   columnFilters.reduce<Record<string, string>>((acc, filter) => {
-    if (filter.id === "date") {
+    if (filter.id === "date" || filter.id === "visit_date") {
       const value = filter.value as
         | { start?: string; end?: string }
         | string
@@ -162,15 +163,6 @@ export const buildFinancialTransactionsFilters = (
     }
 
     if (!filter.value) return acc;
-    const value = String(filter.value);
-    if (filter.id === "currency") {
-      acc["currency"] = value;
-    } else if (filter.id === "type") {
-      acc["type"] = value;
-    } else if (filter.id === "category") {
-      acc["category"] = value;
-    } else {
-      acc[filter.id] = value;
-    }
+    acc[filter.id] = String(filter.value);
     return acc;
   }, {});

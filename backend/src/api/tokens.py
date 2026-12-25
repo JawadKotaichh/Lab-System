@@ -11,11 +11,12 @@ REFRESH_DAYS = settings.REFRESH_DAYS
 REFRESH_PEPPER = settings.REFRESH_PEPPER.get_secret_value()
 
 
-def create_access_token(subject_id: str, role: str) -> str:
+def create_access_token(subject_id: str, role: str, session_id: str) -> str:
     now = datetime.now(timezone.utc)
     payload = {
         "sub": subject_id,
         "role": role,
+        "sid": session_id,
         "type": "access",
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(minutes=ACCESS_MINUTES)).timestamp()),

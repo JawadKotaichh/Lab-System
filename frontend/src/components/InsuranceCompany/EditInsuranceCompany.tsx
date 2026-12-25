@@ -1,4 +1,5 @@
 import SaveButton from "../SaveButton";
+import { useSaving } from "../../hooks/useSaving";
 import { useFormValidation, ValidationSummary, FieldError, required, numberError } from "../FormValidation";
 import { useEffect, useState } from "react";
 import api, { getApiErrorMessage } from "../../api";
@@ -75,6 +76,7 @@ const EditInsuranceCompany = ({ title }: PageTitle) => {
     { name: "currency", label: "Currency", error: required(data.currency, "Currency") },
     { name: "rate", label: "Rate", error: numberError(data.rate, "Rate", true) },
   ]);
+  const { saving, run } = useSaving();
   const handleSave = async () => {
     if (!validation.validate()) { setState(""); return; }
     setState("");
@@ -167,7 +169,7 @@ const EditInsuranceCompany = ({ title }: PageTitle) => {
         ))}
       </div>
 
-      <SaveButton className="mt-5" onClick={() => void handleSave()}>Save</SaveButton>
+      <SaveButton saving={saving} className="mt-5" onClick={() => void run(handleSave)}>Save</SaveButton>
       {state && <p role="alert" className={stateStyle}>{state}</p>}
     </div>
   );

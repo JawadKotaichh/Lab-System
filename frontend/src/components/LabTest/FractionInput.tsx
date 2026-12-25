@@ -33,13 +33,14 @@ const FractionInput: React.FC<{
   const [draft, setDraft] = useState<string>(formatNumber(value));
 
   useEffect(() => {
-    setDraft(formatNumber(value));
+    // Keep text that is not a number on screen, so it can be corrected.
+    if (Number.isFinite(value)) setDraft(formatNumber(value));
   }, [value]);
 
   const commit = () => {
     const parsed = parseFraction(draft);
     if (parsed === null) {
-      setDraft(formatNumber(value));
+      onChange(NaN);
       return;
     }
     onChange(parsed);

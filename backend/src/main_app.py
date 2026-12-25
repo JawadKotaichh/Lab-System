@@ -17,6 +17,7 @@ from .api.result_suggestions import router as result_suggestions_router
 from .api.users import router as users_router
 from .api.auth import router as authentication_router
 from .api.financial_transaction import router as financial_transaction_router
+from .api.statistics import router as statistics_router
 from .api.deps import get_current_principal, refuse_other_websites
 from .settings import settings
 from fastapi_pagination import add_pagination
@@ -45,6 +46,7 @@ app.include_router(result_suggestions_router, dependencies=protected_dependencie
 app.include_router(users_router, dependencies=protected_dependencies)
 app.include_router(authentication_router)
 app.include_router(financial_transaction_router, dependencies=protected_dependencies)
+app.include_router(statistics_router, dependencies=protected_dependencies)
 
 app.add_middleware(
     CORSMiddleware,

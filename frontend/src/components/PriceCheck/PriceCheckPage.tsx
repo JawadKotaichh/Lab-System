@@ -19,10 +19,8 @@ const itemKey = (item: Item) => item.kind === "panel" ? `panel-${item.panel.id}`
 const testsIn = (item: Item) => item.kind === "panel" ? item.panel.lab_tests : [item.test];
 
 async function search(query: string, signal: AbortSignal): Promise<Found> {
-  // The panel search reads its text as a pattern, so signs such as "(" must be escaped.
-  const panelName = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const [panels, tests] = await Promise.all([
-    fetchLabPanelsPaginated(1, 100, { panel_name: panelName }, signal),
+    fetchLabPanelsPaginated(1, 100, { panel_name: query }, signal),
     fetchLabTestTypePaginated(1, 100, { name: query }, signal),
   ]);
   const text = query.toLowerCase();
@@ -112,9 +110,10 @@ export default function PriceCheckPage() {
     } else {
       setItems(previous => [...previous, item]);
       setAddError("");
-      setText("");
     }
+    // The search stays, to add another match. It is selected, so typing starts a new one.
     searchRef.current?.focus();
+    searchRef.current?.select();
   };
   const resetPrice = (item: Item) => setPrices(previous => {
     const next = { ...previous };

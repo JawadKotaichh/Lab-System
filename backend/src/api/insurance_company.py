@@ -13,6 +13,8 @@ from math import ceil
 from fastapi import Query
 from beanie import PydanticObjectId
 from .deps import require_admin
+from ..search import contains, equals_number
+from ..sorting import sorted_page
 
 router = APIRouter(
     prefix="/insurance_company",
@@ -21,30 +23,35 @@ router = APIRouter(
 )
 
 
+SORT_FIELDS = {"insurance_company_name", "rate", "currency"}
+
+
 @router.get("/page/{page_size}/{page_number}", response_model=Dict[str, Any])
 async def get_insurance_company_with_page_size(
     page_number: int = Path(..., ge=1),
     page_size: int = Path(..., ge=1, le=100),
     insurance_company_name: str | None = Query(None),
     rate: float | None = Query(None),
+    sort_by: str | None = Query(None),
+    descending: bool = Query(False),
 ):
     offset = (page_number - 1) * page_size
     mongo_filter: dict[str, Any] = {}
     if insurance_company_name:
-        mongo_filter["insurance_company_name"] = {
-            "$regex": insurance_company_name,
-            "$options": "i",
-        }
+        mongo_filter["insurance_company_name"] = contains(insurance_company_name)
 
     if rate is not None:
-        mongo_filter["rate"] = rate
+        mongo_filter["rate"] = equals_number(rate)
 
     total_number_of_insurance_companies = await DBInsurance_company.find(
         mongo_filter
     ).count()
-    cursor = DBInsurance_company.find(mongo_filter).skip(offset).limit(page_size)
+    page_companies = await sorted_page(
+        DBInsurance_company, mongo_filter, sort_by if sort_by in SORT_FIELDS else None,
+        descending, offset, page_size,
+    )
     insurance_companies: List[Dict[str, Any]] = []
-    async for insurance_company in cursor:
+    for insurance_company in page_companies:
         insurance_companies.append(
             {
                 "insurance_company_id": str(insurance_company.id),

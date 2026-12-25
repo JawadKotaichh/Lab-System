@@ -96,6 +96,10 @@ class Session(Document):
 
     class Settings:
         name = "sessions"
+        indexes = [
+            IndexModel([("refresh_hash", ASCENDING)], name="idx_session_refresh_hash"),
+            IndexModel([("user_id", ASCENDING)], name="idx_session_user_id"),
+        ]
 
 
 class lab_test_type(Document):
@@ -278,4 +282,5 @@ class Financial_transaction(Document):
                 [("date", ASCENDING), ("type", ASCENDING), ("currency", ASCENDING)],
                 name="idx_date_type_currency",
             ),
+            IndexModel([("visit_id", ASCENDING)], name="idx_transaction_visit_id"),
         ]

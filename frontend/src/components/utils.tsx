@@ -1,11 +1,11 @@
 import { referenceData } from "../referenceCache";
+import { invoiceNet } from "./Invoice/invoicePricing";
 import type {
   CreateLabPanelParams,
   CreateLabTestParams,
   Profile,
   fetchedInvoiceData,
   VisitEditorData,
-  fetchUserResponse,
   financial_transaction_summary,
   financialTransaction,
   financialTransactionsFilters,
@@ -18,12 +18,12 @@ import type {
   labTestCategoryParams,
   labTestFilters,
   LoginResponse,
+  InvoiceTotalRow,
   monthlySummaryInvoicesParams,
   MonthlyInvoiceSummary,
   paginatedFinancialTransactionsData,
   paginatedlabPanel,
   paginatedlabTest,
-  paginatedMixedVisitResults,
   paginatedPatientInfo,
   paginatedTestCategoryInfo,
   paginatedVisitData,
@@ -41,6 +41,7 @@ import type {
   VisitsInfo,
 } from "./types.js";
 import api, { refreshAccessToken } from "../api";
+import type { SortParams } from "../hooks/usePersistedTableState";
 import type { labTest } from "./types.js";
 import {
   FinancialTransactionsApiURL,
@@ -76,13 +77,6 @@ const fetchVisit = async (visit_id: string): Promise<visitData> => {
   return response.data;
 };
 // Invoice
-const rebuildInvoice = async (
-  visit_id: string,
-): Promise<fetchedInvoiceData> => {
-  const url = `${invoicesApiURL}/${visit_id}/rebuild_invoice`;
-  const response = await api.get(url);
-  return response.data;
-};
 const create_invoice = async (visit_id: string, patient: patientInfo) => {
   await api.post(`${invoicesApiURL}/${visit_id}/create_empty_invoice`, patient);
 };
@@ -105,13 +99,23 @@ const getMonthlyInvoiceSummary = async (
   searchData: monthlySummaryInvoicesParams,
   signal?: AbortSignal,
 ): Promise<MonthlyInvoiceSummary> => {
-  const res = await api.get<MonthlyInvoiceSummary | fetchedInvoiceData[]>(
+  type Row = InvoiceTotalRow | fetchedInvoiceData;
+  const res = await api.get<{ invoices: Row[]; unavailable_invoice_numbers: number[] } | Row[]>(
     `${invoicesApiURL}/${searchData.insurance_company_id}/get_monthly_summary`,
-    { params: { ...searchData, include_issues: true }, signal },
+    { params: { ...searchData, include_issues: true, totals_only: true }, signal },
   );
-  return Array.isArray(res.data)
+  const summary = Array.isArray(res.data)
     ? { invoices: res.data, unavailable_invoice_numbers: [] }
     : res.data;
+  // An older backend still sends full invoices.
+  return { ...summary, invoices: summary.invoices.map(row => "invoice_data" in row ? {
+    visit_date: String(row.invoice_data.visit_date),
+    patient_name: row.patient.name,
+    insurance_company_name: row.patient.insurance_company_name,
+    total: invoiceNet(row.invoice_data),
+    currency: row.currency,
+    has_adjustment: Boolean(row.invoice_data.adjustment_minor),
+  } : row) };
 };
 export async function overrideTestPrice(
   visit_id: string,
@@ -147,23 +151,6 @@ export async function fetchResultSuggestions(
   return data;
 }
 
-const trackResultSuggestionUse = async (
-  lab_test_type_id: string,
-  value: string,
-): Promise<void> => {
-  await api.post(`${resultSuggestionsApiURL}/use/${lab_test_type_id}`, null, {
-    params: { value: String(value) },
-  });
-};
-const fetchLabTestResultsAndPanelsPaginated = async (
-  visit_id: string,
-  page_number: number,
-  page_size: number,
-): Promise<paginatedMixedVisitResults> => {
-  const url = `${labTestResultApiURL}/page/${visit_id}/${page_size}/${page_number}`;
-  const response = await api.get(url);
-  return response.data;
-};
 const fetchResultList = async (visit_id: string, includeIncomplete = false): Promise<resultListData> => {
   const url = `${labTestResultApiURL}/${visit_id}/get_result_list`;
   const response = await api.get(url, { params: includeIncomplete ? { include_incomplete: true } : undefined });
@@ -221,7 +208,7 @@ const fetchLabPanelsPaginated = async (
 const fetchInsuranceCompaniesPaginated = async (
   page_number: number,
   page_size: number,
-  filters: InsuranceFilters = {},
+  filters: InsuranceFilters & SortParams = {},
   signal?: AbortSignal,
 ) => {
   const url = `${InsuranceApiURL}page/${page_size}/${page_number}`;
@@ -261,6 +248,13 @@ const fetchLabTestCategory = async (
 export const localToday = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+};
+
+// The server stores UTC without a time zone. The lab's day is the one in Beirut.
+export const labDay = (stored: string) => {
+  const date = new Date(/(Z|[+-]\d{2}:\d{2})$/.test(stored) ? stored : `${stored}Z`);
+  return Number.isNaN(date.getTime()) ? stored.split("T")[0]
+    : date.toLocaleDateString("en-CA", { timeZone: "Asia/Beirut" });
 };
 
 export const createVisit = (patientId: string) => {
@@ -306,7 +300,7 @@ const fetchAllfinancialTransactionsTypes = async (): Promise<
 const fetchPatientsPaginated = async (
   page_number: number,
   page_size: number,
-  filters: patientsFilters = {},
+  filters: patientsFilters & SortParams = {},
   signal?: AbortSignal,
 ): Promise<paginatedPatientInfo> => {
   const url = `${PatientsApiURL}page/${page_size}/${page_number}`;
@@ -317,7 +311,7 @@ const fetchPatientsPaginated = async (
 const fetchLabTestCategoryPaginated = async (
   page_number: number,
   page_size: number,
-  filters: lab_test_category_filters,
+  filters: lab_test_category_filters & SortParams,
   signal?: AbortSignal,
 ): Promise<paginatedTestCategoryInfo> => {
   const url = `${labTestCategoryApiURL}page/${page_size}/${page_number}`;
@@ -328,7 +322,7 @@ const fetchLabTestCategoryPaginated = async (
 const fetchLabTestTypePaginated = async (
   page_number: number,
   page_size: number,
-  filters: labTestFilters = {},
+  filters: labTestFilters & SortParams = {},
   signal?: AbortSignal,
 ): Promise<paginatedlabTest> => {
   const url = `/lab_test_type/page/${page_size}/${page_number}`;
@@ -344,7 +338,7 @@ const fetchAllVisits = async (): Promise<VisitsInfo[]> => {
 const fetchVisitsPaginated = async (
   page_number: number,
   page_size: number,
-  filters: visitFilters = {},
+  filters: visitFilters & SortParams = {},
   signal?: AbortSignal,
 ): Promise<paginatedVisitData> => {
   const url = `/visits/page/${page_size}/${page_number}`;
@@ -366,11 +360,6 @@ const loginUser = async (
   return response.data;
 };
 
-const fetchUser = async (patient_id: string): Promise<fetchUserResponse> => {
-  const url = `/users/${patient_id}`;
-  const response = await api.get(url);
-  return response.data;
-};
 const refreshSession = async (): Promise<boolean> => {
   await refreshAccessToken();
   return true;
@@ -394,7 +383,7 @@ async function apiFetch(input: RequestInfo, init: RequestInit = {}) {
 const fetchFinancialTransactionsPaginated = async (
   page_number: number,
   page_size: number,
-  filters: financialTransactionsFilters = {},
+  filters: financialTransactionsFilters & SortParams = {},
   signal?: AbortSignal,
 ): Promise<paginatedFinancialTransactionsData> => {
   const url = `/financial_transaction/page/${page_size}/${page_number}`;
@@ -422,7 +411,6 @@ export { fetchAllfinancialTransactionsCategories };
 export { fetchAllfinancialTransactionsCurrencies };
 export { fetchAllfinancialTransactionsTypes };
 export { apiFetch };
-export { fetchUser };
 export { loginUser };
 export { refreshSession };
 export { logoutUser };
@@ -447,12 +435,9 @@ export { fetchLabTestResultsPaginated };
 export { fetchInvoice };
 export { fetchResultList };
 export { updateInvoice };
-export { fetchLabTestResultsAndPanelsPaginated };
 export { fetchVisit };
 export { getInsuranceCompanyRate };
-export { rebuildInvoice };
 export { create_invoice };
 export { getMonthlyInvoiceSummary };
 export { fetchCurrencies };
-export { trackResultSuggestionUse };
 export { fetchOwnProfile };

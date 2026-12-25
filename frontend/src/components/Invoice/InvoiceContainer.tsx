@@ -3,9 +3,10 @@ import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import type { AuthUser, fetchedInvoiceData } from "../types";
 import { fetchInvoice } from "../utils";
-import { invoiceGross } from "./invoicePricing";
+import { invoiceNet } from "./invoicePricing";
 import Invoice from "./Invoice";
 import ShowWithSignature from "../ShowWithSignature";
+import WithSignatureImages from "../WithSignatureImages";
 import LoadingPage from "../LoadingPage/LoadingPage";
 
 export default function InvoiceContainer() {
@@ -52,19 +53,21 @@ export default function InvoiceContainer() {
         <ShowWithSignature setShowSignature={setShowSignature} setShowSignatureOption={setShowSignatureOption} />
       )}
       {!showSignatureOption && (
-        <Invoice
-          invoiceData={invoice}
-          invoice_number={invoice.invoice_number}
-          adjustment_minor={invoice.adjustment_minor}
-          showSignature={showSignature}
-          list_of_lab_panels={invoice.list_of_lab_panels}
-          patient_insurance_company_rate={invoice.patient_insurance_company_rate}
-          patient={data.patient}
-          list_of_tests={invoice.list_of_tests}
-          total_price={invoiceGross(invoice)}
-          visit_date={invoice.visit_date}
-          currency={data.currency}
-        />
+        <WithSignatureImages show={showSignature}>
+          <Invoice
+            invoiceData={invoice}
+            invoice_number={invoice.invoice_number}
+            adjustment_minor={invoice.adjustment_minor}
+            showSignature={showSignature}
+            list_of_lab_panels={invoice.list_of_lab_panels}
+            patient_insurance_company_rate={invoice.patient_insurance_company_rate}
+            patient={data.patient}
+            list_of_tests={invoice.list_of_tests}
+            total_price={invoiceNet({ ...invoice, adjustment_minor: 0 })}
+            visit_date={invoice.visit_date}
+            currency={data.currency}
+          />
+        </WithSignatureImages>
       )}
     </div>
   );

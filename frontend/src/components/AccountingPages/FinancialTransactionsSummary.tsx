@@ -103,8 +103,8 @@ const FinancialTransactionsSummary = () => {
   };
 
   const validation = useFormValidation([
-    { name: "start_date", label: "From date", error: data.start_date ? dateError(toYMD(data.start_date), "From date") : null },
-    { name: "end_date", label: "To date", error: (data.end_date ? dateError(toYMD(data.end_date), "To date") : null) || (data.start_date && data.end_date && toYMD(data.start_date) > toYMD(data.end_date) ? "To date must be on or after From date." : null) },
+    { name: "start_date", label: "From date", error: dateError(toYMD(data.start_date), "From date") },
+    { name: "end_date", label: "To date", error: dateError(toYMD(data.end_date), "To date") || (data.start_date && toYMD(data.start_date) > toYMD(data.end_date) ? "To date must be on or after From date." : null) },
   ]);
   const handleSave = async () => {
     if (!validation.validate()) { setState(""); return; }

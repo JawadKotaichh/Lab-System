@@ -4,7 +4,6 @@ import {
   useReactTable,
   getCoreRowModel,
   getPaginationRowModel,
-  getSortedRowModel,
 } from "@tanstack/react-table";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { labTestCategoryParams } from "../types";
@@ -20,7 +19,7 @@ import Pagination from "../Pagination";
 import { getLabTestCategoryColumns } from "../tableData";
 import GenericTable from "../react-table/GeneralTable";
 import { handleCreateLabTestCategory } from "../Function";
-import { usePersistedTableState } from "../../hooks/usePersistedTableState";
+import { sortParams, usePersistedTableState } from "../../hooks/usePersistedTableState";
 import { Tag } from "lucide-react";
 
 const LabTestCategoryTable = () => {
@@ -69,12 +68,12 @@ const LabTestCategoryTable = () => {
     state: { pagination, columnFilters, sorting },
     manualPagination: true,
     manualFiltering: true,
-    manualSorting: false,
+    manualSorting: true,
+    enableMultiSort: false,
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
     onColumnFiltersChange: setColumnFilters,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
   });
 
@@ -94,7 +93,7 @@ const LabTestCategoryTable = () => {
         const res = await fetchLabTestCategoryPaginated(
           pagination.pageIndex + 1,
           pagination.pageSize,
-          filters,
+          { ...filters, ...sortParams(sorting) },
           controller.signal
         );
         if (controller.signal.aborted) return;
@@ -110,7 +109,7 @@ const LabTestCategoryTable = () => {
 
     void loadPage();
     return () => controller.abort();
-  }, [pagination.pageIndex, pagination.pageSize, columnFilters, refreshKey]);
+  }, [pagination.pageIndex, pagination.pageSize, columnFilters, sorting, refreshKey]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

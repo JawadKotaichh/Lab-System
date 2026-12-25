@@ -1,5 +1,6 @@
-from typing import Annotated, List, Optional
-from pydantic import ConfigDict, BaseModel, Field, StringConstraints
+from math import isfinite
+from typing import Annotated, Any, List, Optional
+from pydantic import ConfigDict, BaseModel, Field, StringConstraints, field_validator
 from typing import Union
 from .financial_types import Money
 
@@ -37,6 +38,31 @@ class NormalValueByGender(BaseModel):
     female_normal_value_type: Union[
         UpperAndLowerBound, UpperBoundOnly, LowerBoundOnly, PositiveOrNegative
     ]
+
+
+def check_normal_values(values: Any) -> Any:
+    """Refuse a limit that is not a number, or a lower limit above the upper one.
+
+    This runs on the sent values, because the models above ignore a limit they cannot read.
+    It is only for saving, so tests already saved with a wrong range can still be opened.
+    """
+    for value in values if isinstance(values, list) else []:
+        if not isinstance(value, dict):
+            continue
+        check_normal_values([value.get("male_normal_value_type"), value.get("female_normal_value_type")])
+        limits = {}
+        for key, label in (("lower_bound_value", "lower"), ("upper_bound_value", "upper")):
+            if key not in value:
+                continue
+            try:
+                limits[label] = float(value[key])
+            except (TypeError, ValueError):
+                limits[label] = float("nan")
+            if not isfinite(limits[label]):
+                raise ValueError(f"The {label} bound must be a number.")
+        if len(limits) == 2 and limits["lower"] > limits["upper"]:
+            raise ValueError("The lower bound cannot be above the upper bound.")
+    return values
 
 
 class Lab_test_type(BaseModel):
@@ -84,7 +110,13 @@ class Lab_test_type_entry(Lab_test_type):
     show_on_home_page: bool = True
 
 
+class create_Lab_test_type_model(Lab_test_type_entry):
+    _check_normal_values = field_validator("normal_value_list", mode="before")(check_normal_values)
+
+
 class update_Lab_test_type_model(BaseModel):
+    _check_normal_values = field_validator("normal_value_list", mode="before")(check_normal_values)
+
     nssf_id: Optional[int] = None
     lab_test_category_id: Optional[str] = None
     lab_test_category_name: Optional[str] = Field(default=None)

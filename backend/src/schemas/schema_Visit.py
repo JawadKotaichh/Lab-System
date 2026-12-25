@@ -3,9 +3,7 @@ from pydantic import ConfigDict, BaseModel, Field, model_validator
 from datetime import datetime
 from ..schemas.schema_Patient import Patient
 from typing import List
-from ..schemas.schema_Lab_Test_Type import Lab_test_type
-from ..schemas.schema_Lab_Panel import Lab_Panel
-from .financial_types import Money, Rate
+from .financial_types import Money
 
 
 class Visit(BaseModel):
@@ -45,16 +43,6 @@ class VisitData(BaseModel):
     insurance_company_name: str
     currency: str
     total_paid: Money
-
-
-class visitInvoice(BaseModel):
-    invoice_number: int
-    listOfTests: List[Lab_test_type]
-    listOfPanels: List[Lab_Panel]
-    totalPrice: Money
-    patient: Patient
-    visit_date: datetime
-    patient_insurance_company_rate: Rate
 
 
 class PaginatedVisitDataList(BaseModel):
