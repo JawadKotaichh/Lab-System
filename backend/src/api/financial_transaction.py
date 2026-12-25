@@ -50,6 +50,15 @@ def date_filter(start_date: str | None, end_date: str | None) -> dict[str, datet
     return {"$gte": to_utc(days[0], time.min), "$lte": to_utc(days[-1], time.max)}
 
 
+async def _with_amount(filters: dict[str, Any]) -> dict[str, Any]:
+    """Leave out the empty payments of unpaid visits.
+
+    Amounts are compared here because the live database misses those stored as exact decimals.
+    """
+    rows = await DBfinancial_transaction.get_motor_collection().find(filters, {"amount": 1}).to_list(None)
+    return {"_id": {"$in": [row["_id"] for row in rows if round_money(str(row["amount"])) > 0]}}
+
+
 @router.get("/summary", response_model=financial_transaction_summary)
 async def get_financial_transactions_summary(
     type: Optional[str] = Query(None),
@@ -83,7 +92,7 @@ async def get_financial_transactions_summary(
     if days := date_filter(start_date, end_date):
         mongo_filter["date"] = days
 
-    mongo_filter["amount"] = {"$gt": 0}
+    mongo_filter = await _with_amount(mongo_filter)
 
     cursor = DBfinancial_transaction.find(mongo_filter)
 
@@ -143,7 +152,7 @@ async def get_financial_transaction_with_page_size(
         mongo_filter["currency"] = contains(currency)
     if days := date_filter(start_date, end_date):
         mongo_filter["date"] = days
-    mongo_filter["amount"] = {"$gt": 0}
+    mongo_filter = await _with_amount(mongo_filter)
     total_number_of_financial_transactions = await DBfinancial_transaction.find(
         mongo_filter
     ).count()
