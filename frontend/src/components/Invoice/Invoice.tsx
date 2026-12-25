@@ -1,4 +1,5 @@
 import PdfSignature from "../PdfSignature";
+import PdfQrCode from "../PdfQrCode";
 import { baseURLL } from "../../api";
 
 import {
@@ -24,6 +25,7 @@ const InvoicePdf: React.FC<InvoiceWrapperProps> = ({
   showSignature,
   adjustment_minor,
   currency,
+  check_code,
   invoiceData,
 }) => (
   <Document>
@@ -91,7 +93,9 @@ const InvoicePdf: React.FC<InvoiceWrapperProps> = ({
         patient_insurance_company_rate={patient_insurance_company_rate}
         currency={currency}
       />
-      <PdfSignature show={showSignature} />
+      <PdfSignature show={showSignature}>
+        {check_code && <PdfQrCode code={check_code} name="invoice" />}
+      </PdfSignature>
       <View style={styles.footer} fixed wrap={false}>
         <Image
           src={`${baseURLL}/branding/lab_address`}

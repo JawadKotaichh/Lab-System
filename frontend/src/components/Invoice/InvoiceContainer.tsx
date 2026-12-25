@@ -66,6 +66,7 @@ export default function InvoiceContainer() {
             total_price={invoiceNet({ ...invoice, adjustment_minor: 0 })}
             visit_date={invoice.visit_date}
             currency={data.currency}
+            check_code={data.check_code}
           />
         </WithSignatureImages>
       )}

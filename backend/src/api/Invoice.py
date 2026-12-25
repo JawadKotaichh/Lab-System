@@ -40,6 +40,7 @@ from ..models import lab_test_type as DBLab_test_type
 from .deps import require_admin, require_visit_access
 from ..schemas.financial_types import MAX_MONEY, MONEY_QUANTUM, Money, Rate, SavedSignedMoney, round_money
 from ..visit_read import VisitReadContext, load_catalog
+from ..report_check import make_report_code
 
 
 def _missing_invoice_orders(orders, saved_tests, saved_panels):
@@ -820,7 +821,9 @@ async def get_invoice(
     db_visit: DBVisit = Depends(require_visit_access),
 ):
     db_invoice, _ = await get_or_create_invoice(db_visit)
-    return await _invoice_from_results(visit_id, db_visit, db_invoice)
+    invoice = await _invoice_from_results(visit_id, db_visit, db_invoice)
+    invoice.check_code = make_report_code("invoice", db_visit.id)
+    return invoice
 
 
 @router.get(

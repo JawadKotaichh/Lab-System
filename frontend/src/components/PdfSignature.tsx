@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Image, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { getSignatureImages } from "./signatureImages";
 
@@ -9,9 +10,11 @@ const styles = StyleSheet.create({
 });
 
 // The page around the PDF must load the images first, with WithSignatureImages.
-export default function PdfSignature({ show }: { show?: boolean }) {
+// The children go on the empty left side.
+export default function PdfSignature({ show, children }: { show?: boolean; children?: ReactNode }) {
   const images = show ? getSignatureImages() : null;
   return <View style={styles.block} wrap={false}>
+    {children}
     {images && <>
       <Image src={images.stamp} style={styles.stamp} />
       <Image src={images.signature} style={styles.signature} />

@@ -58,6 +58,8 @@ class resultListData(BaseModel):
     report_date: datetime
     patient: Patient
     visit_id: str
+    # For the QR code on the PDF.
+    check_code: Optional[str] = None
     list_of_standalone_test_results: List[patientTestResult]
     list_of_panel_results: List[patientPanelResult]
 

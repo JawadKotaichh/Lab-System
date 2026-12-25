@@ -25,6 +25,7 @@ export default function ResultContainer() {
   const [patient, setPatient] = useState<patientInfo>();
   const [visitDate, setVisitDate] = useState("");
   const [reportDate, setReportDate] = useState("");
+  const [checkCode, setCheckCode] = useState<string | null>(null);
 
   const [error, setError] = useState<string>("");
   const version = useRef(0);
@@ -54,6 +55,7 @@ export default function ResultContainer() {
         setListOfPanelResults(data.list_of_panel_results);
         setVisitDate(data.visit_date);
         setReportDate(data.report_date);
+        setCheckCode(data.check_code);
         setLoading(false);
       })
       .catch((err) => {
@@ -79,6 +81,7 @@ export default function ResultContainer() {
           <ResultList
             showSignature={showSignature}
             report_date={reportDate}
+            check_code={checkCode}
             patient={patient!}
             list_of_panel_results={listOfPanelResults}
             list_of_standalone_test_results={listOfStandAloneTestResults}

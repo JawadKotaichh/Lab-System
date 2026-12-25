@@ -7,12 +7,14 @@ import { homePath } from "./components/HomePage/homeContent";
 
 // Home page visitors do not download the staff and patient system.
 const App = lazy(() => import("./App"));
+const ReportCheckPage = lazy(() => import("./components/ReportCheckPage"));
 
 const router = createBrowserRouter([
   { path: homePath.en, element: <HomeRoute lang="en" /> },
   { path: homePath.ar, element: <HomeRoute lang="ar" /> },
   // The English page used to be here.
   { path: "/en", element: <Navigate to={homePath.en} replace /> },
+  { path: "/check/:code", element: <Suspense fallback={null}><ReportCheckPage /></Suspense> },
   { path: "*", element: <Suspense fallback={null}><App /></Suspense> },
 ]);
 

@@ -13,6 +13,7 @@ from .api.lab_panel import router as lab_panel_router
 from .api.Invoice import router as invoice_router
 from .api.branding_router import router as branding_router
 from .api.public_catalog import router as public_catalog_router
+from .api.report_check import router as report_check_router
 from .api.result_suggestions import router as result_suggestions_router
 from .api.users import router as users_router
 from .api.auth import router as authentication_router
@@ -42,6 +43,7 @@ app.include_router(lab_panel_router, dependencies=protected_dependencies)
 app.include_router(invoice_router, dependencies=protected_dependencies)
 app.include_router(branding_router)
 app.include_router(public_catalog_router)
+app.include_router(report_check_router)
 app.include_router(result_suggestions_router, dependencies=protected_dependencies)
 app.include_router(users_router, dependencies=protected_dependencies)
 app.include_router(authentication_router)
