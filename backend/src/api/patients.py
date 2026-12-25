@@ -16,7 +16,7 @@ from fastapi import Query
 from enum import Enum
 from beanie import PydanticObjectId
 from passlib.context import CryptContext
-from .deps import require_admin
+from .deps import end_sign_ins, require_admin
 
 router = APIRouter(
     prefix="/patients",
@@ -152,7 +152,7 @@ async def getAllPatients(
                 "gender": patient.gender,
                 "DOB": patient.DOB,
                 "phone_number": patient.phone_number,
-                "insurance_company_id": patient.insurance_company_id,
+                "insurance_company_id": str(patient.insurance_company_id),
             }
         )
     return patients
@@ -273,6 +273,7 @@ async def delete_patient(patient_id: str):
         raise HTTPException(404, f"Patient {patient_id} not found")
     if user_to_be_deleted is not None:
         await user_to_be_deleted.delete()
+    await end_sign_ins(pid)
 
     visit_docs = await DBVisit.find(DBVisit.patient_id == pid).to_list()
     visit_ids = [v.id for v in visit_docs]

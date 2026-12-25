@@ -17,11 +17,15 @@ from .api.result_suggestions import router as result_suggestions_router
 from .api.users import router as users_router
 from .api.auth import router as authentication_router
 from .api.financial_transaction import router as financial_transaction_router
-from .api.deps import get_current_principal
+from .api.deps import get_current_principal, refuse_other_websites
+from .settings import settings
 from fastapi_pagination import add_pagination
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="Lab System API")
+app = FastAPI(
+    title="Lab System API",
+    dependencies=[Depends(refuse_other_websites)],
+)
 add_pagination(app)
 
 protected_dependencies = [Depends(get_current_principal)]
@@ -42,23 +46,9 @@ app.include_router(users_router, dependencies=protected_dependencies)
 app.include_router(authentication_router)
 app.include_router(financial_transaction_router, dependencies=protected_dependencies)
 
-origins = [
-    "http://20.174.9.177:5173",
-    "https://mango-field-0a3015403.3.azurestaticapps.net",
-    "https://www.alsahamed.com",
-    "http://20.174.9.177:8080",
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "http://localhost:3000",
-    "http://localhost:8080",
-    "http://0.0.0.0:5173",
-    "http://frontend:5173",
-]
-
-
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=settings.allowed_origins,
     allow_credentials=True,
     allow_headers=["*"],
     allow_methods=["*"],

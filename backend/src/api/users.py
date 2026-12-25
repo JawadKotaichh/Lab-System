@@ -16,7 +16,7 @@ from typing import Any, Dict, List
 # from fastapi import Query
 from beanie import PydanticObjectId
 from passlib.context import CryptContext
-from .deps import require_admin
+from .deps import end_sign_ins, require_admin
 
 
 router = APIRouter(
@@ -103,6 +103,7 @@ async def create_user(data: User):
         existing.username = data.username.lower()
         existing.password_hashed = hashed_password
         await existing.replace()
+        await end_sign_ins(pid)
         return existing
 
     db_user = DBUser(
@@ -138,6 +139,7 @@ async def reset_password(user_id: str):
         existing.username = db_patient.phone_number
         existing.password_hashed = hash_password(dob_password)
         await existing.replace()
+        await end_sign_ins(pid)
         return existing
 
     db_user = DBUser(
@@ -161,7 +163,7 @@ async def get_user(user_id: str):
         raise HTTPException(404, f"user {user_id} not found")
 
     output: Dict[str, Any] = {}
-    output["user_id"] = PydanticObjectId(user_id)
+    output["user_id"] = user_id
     output["username"] = user.username.lower()
     return output
 
@@ -182,6 +184,8 @@ async def update_the_user(user_id: str, update_data: update_user):
         existing_user.password_hashed = hashed_password
 
     await existing_user.replace()
+    if update_data.password is not None:
+        await end_sign_ins(existing_user.user_id)
 
     return existing_user
 
@@ -194,4 +198,5 @@ async def delete_user(user_id: str):
     if user_to_be_deleted is None:
         raise HTTPException(404, f"user {user_id} not found")
     await user_to_be_deleted.delete()
+    await end_sign_ins(user_to_be_deleted.user_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

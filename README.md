@@ -28,6 +28,8 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 
 Store the two generated values in the local `.env` file or the deployment secret store. The backend and Docker Compose fail fast when either value is missing or empty.
 
+For local development, add `DEBUG=true` to `.env`. The backend then accepts requests from a website running on localhost. Leave it out on the live server.
+
 ## Features
 
 - **Patient Management**: Create, edit, and search patients with insurance information

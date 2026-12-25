@@ -6,6 +6,21 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
+WEBSITE_ORIGINS = [
+    "https://www.alsahamed.com",
+    "https://mango-field-0a3015403.3.azurestaticapps.net",
+]
+# Trusted only when DEBUG is on, so never on the live server.
+LOCAL_ORIGINS = [
+    "http://localhost",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:3000",
+    "http://localhost:8080",
+    "http://0.0.0.0:5173",
+    "http://frontend:5173",
+]
+
 
 class Settings(BaseSettings):
     MONGODB_URL: str = "mongodb://mongo:27017"
@@ -15,6 +30,10 @@ class Settings(BaseSettings):
     REFRESH_DAYS: int = 30
     DEBUG: bool = False
     MANAGE_DB_INDEXES: bool = True
+
+    @property
+    def allowed_origins(self) -> list[str]:
+        return WEBSITE_ORIGINS + (LOCAL_ORIGINS if self.DEBUG else [])
 
     @field_validator("JWT_SECRET", "REFRESH_PEPPER", mode="before")
     @classmethod

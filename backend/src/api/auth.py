@@ -13,7 +13,7 @@ from ..models import Admin as DBAdmin
 from ..models import User as DBUser
 from ..models import Patient as DBPatient
 from ..models import insurance_company as DBInsuranceCompany
-from .deps import get_current_principal
+from .deps import can_sign_in, get_current_principal
 from passlib.context import CryptContext
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -43,7 +43,7 @@ async def verify_admin_or_user(username: str, password):
     admin = await DBAdmin.find_one(DBAdmin.username == username.lower())
 
     if admin:
-        if not verify_password(password, admin.password_hashed):
+        if not verify_password(password, admin.password_hashed) or not admin.is_active:
             raise HTTPException(status_code=401, detail="Invalid credentials")
         return {
             "ok": True,
@@ -125,12 +125,25 @@ async def refresh(response: Response, refresh_token: str | None = Cookie(default
     if session.expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
         raise HTTPException(status_code=401, detail="Session expired")
 
+    if not await can_sign_in(session.user_id, session.role):
+        raise HTTPException(status_code=401, detail="Account is not active")
+
     new_access = create_access_token(str(session.user_id), session.role)
     new_refresh = create_refresh_token()
 
-    session.refresh_hash = hash_refresh(new_refresh)
-    session.expires_at = refresh_expires_at()
-    await session.save()
+    # save() would bring back a sign-in that was ended while this was running.
+    renewed = await DBSession.find_one(
+        {"_id": session.id, "revoked": False}
+    ).update(
+        {
+            "$set": {
+                "refresh_hash": hash_refresh(new_refresh),
+                "expires_at": refresh_expires_at(),
+            }
+        }
+    )
+    if not renewed.matched_count:
+        raise HTTPException(status_code=401, detail="Invalid session")
 
     set_auth_cookies(response, new_access, new_refresh, prod=PROD)
     return {"ok": True}

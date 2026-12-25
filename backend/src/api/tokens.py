@@ -41,7 +41,7 @@ def set_auth_cookies(response, access: str, refresh: str, prod: bool):
         access,
         httponly=True,
         secure=prod,
-        samesite="none" if prod else "lax",
+        samesite="strict",
         max_age=ACCESS_MINUTES * 60,
         path="/",
     )
@@ -50,7 +50,7 @@ def set_auth_cookies(response, access: str, refresh: str, prod: bool):
         refresh,
         httponly=True,
         secure=prod,
-        samesite="none" if prod else "lax",
+        samesite="strict",
         max_age=REFRESH_DAYS * 24 * 3600,
         path="/auth",
     )

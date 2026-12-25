@@ -1,11 +1,42 @@
-from fastapi import Cookie, Depends, HTTPException
+from fastapi import Cookie, Depends, HTTPException, Request
 from beanie import PydanticObjectId
 from jose import jwt, JWTError
 from .tokens import JWT_SECRET, JWT_ALG
+from ..models import Admin as DBAdmin
+from ..models import Session as DBSession
+from ..models import User as DBUser
 from ..models import Visit as DBVisit
+from ..settings import settings
 
 
-def get_current_principal(access_token: str | None = Cookie(default=None)):
+def refuse_other_websites(request: Request) -> None:
+    """Stop another website from changing data through a signed-in browser."""
+    if request.method in {"GET", "HEAD", "OPTIONS"}:
+        return
+    origin = request.headers.get("origin")
+    if origin is None:
+        # Browsers name the website on every change. Other tools may not.
+        trusted = request.headers.get("sec-fetch-site") != "cross-site"
+    else:
+        same_host = origin.partition("://")[2] == request.headers.get("host")
+        trusted = same_host or origin in settings.allowed_origins
+    if not trusted:
+        raise HTTPException(status_code=403, detail="Request from an unknown website")
+
+
+async def can_sign_in(account_id: PydanticObjectId, role: str) -> bool:
+    if role == "admin":
+        admin = await DBAdmin.get(account_id)
+        return admin is not None and admin.is_active
+    return await DBUser.find_one(DBUser.user_id == account_id) is not None
+
+
+async def end_sign_ins(account_id: PydanticObjectId) -> None:
+    """Make every device of this account sign in again."""
+    await DBSession.find(DBSession.user_id == account_id).delete()
+
+
+async def get_current_principal(access_token: str | None = Cookie(default=None)):
     if not access_token:
         raise HTTPException(status_code=401, detail="Not authenticated")
 
@@ -19,9 +50,12 @@ def get_current_principal(access_token: str | None = Cookie(default=None)):
             subject_id
         ):
             raise HTTPException(status_code=401, detail="Invalid token")
-        return {"id": str(subject_id), "role": role}
     except (JWTError, KeyError):
         raise HTTPException(status_code=401, detail="Invalid/expired token")
+
+    if not await can_sign_in(PydanticObjectId(subject_id), role):
+        raise HTTPException(status_code=401, detail="Account is not active")
+    return {"id": str(subject_id), "role": role}
 
 
 def require_admin(principal: dict = Depends(get_current_principal)) -> dict:
