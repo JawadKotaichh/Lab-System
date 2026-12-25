@@ -9,7 +9,7 @@ from typing import Union
 from pymongo import ASCENDING, IndexModel
 
 from .schemas.schema_Invoice import LabPanelChanged, LabTestChanged
-from .schemas.financial_types import Money, Rate, SignedMoney
+from .schemas.financial_types import Money, Rate, SavedSignedMoney
 
 from .schemas.schema_Lab_Test_Type import (
     NormalValueByGender,
@@ -234,7 +234,7 @@ class Invoice(Document):
     list_of_lab_panels: List[LabPanelResponse] = Field(...)
     visit_id: PydanticObjectId = Field(...)
     visit_date: datetime = Field(...)
-    adjustment_minor: SignedMoney = Field(default=0)
+    adjustment_minor: SavedSignedMoney = Field(default=0)
     insurance_company_id: PydanticObjectId = Field(...)
     billing_rate: Optional[Rate] = None
     billing_currency: Optional[str] = None

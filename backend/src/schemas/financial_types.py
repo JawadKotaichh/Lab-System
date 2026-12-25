@@ -45,6 +45,15 @@ SignedMoney = Annotated[
     PlainSerializer(_as_json_number, return_type=float, when_used="json"),
 ]
 
+
+def _round_saved(value: object) -> object:
+    value = _from_bson_decimal(value)
+    return round_money(value) if isinstance(value, (int, float, Decimal)) else value
+
+
+# For reading the database: early versions saved discounts with more than three decimals.
+SavedSignedMoney = Annotated[SignedMoney, BeforeValidator(_round_saved)]
+
 Rate = Annotated[
     Decimal,
     # Insurance pricing rates also convert currencies, so they may exceed one.

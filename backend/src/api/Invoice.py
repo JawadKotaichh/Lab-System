@@ -38,7 +38,7 @@ from ..schemas.schema_Lab_Test_Result import Lab_test_result
 from ..models import lab_test_category as DBLab_test_category
 from ..models import lab_test_type as DBLab_test_type
 from .deps import require_admin, require_visit_access
-from ..schemas.financial_types import MAX_MONEY, MONEY_QUANTUM, Money, Rate, SignedMoney, round_money
+from ..schemas.financial_types import MAX_MONEY, MONEY_QUANTUM, Money, Rate, SavedSignedMoney, round_money
 from ..visit_read import VisitReadContext, load_catalog
 
 
@@ -196,7 +196,7 @@ class _SummaryInvoice(BaseModel):
     visit_id: PydanticObjectId
     billing_rate: Optional[Rate] = None
     billing_currency: Optional[str] = None
-    adjustment_minor: SignedMoney = Decimal("0")
+    adjustment_minor: SavedSignedMoney = Decimal("0")
     list_of_tests: List[_SummaryTest]
     list_of_lab_panels: List[_SummaryPanel]
     list_of_lab_tests_ids_changed: List[LabTestChanged] = []

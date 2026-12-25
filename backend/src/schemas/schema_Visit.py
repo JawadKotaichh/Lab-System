@@ -3,7 +3,7 @@ from pydantic import ConfigDict, BaseModel, Field, model_validator
 from datetime import datetime
 from ..schemas.schema_Patient import Patient
 from typing import List
-from .financial_types import Money
+from .financial_types import Money, SignedMoney
 
 
 class Visit(BaseModel):
@@ -39,7 +39,8 @@ class VisitData(BaseModel):
     completed_tests_results: int
     total_tests_results: int
     total_price: Money
-    total_price_with_insurance: Money
+    # Below zero when the discount is bigger than the prices, so staff can find and correct it.
+    total_price_with_insurance: SignedMoney
     insurance_company_name: str
     currency: str
     total_paid: Money
