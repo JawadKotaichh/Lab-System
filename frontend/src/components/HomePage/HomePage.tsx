@@ -5,7 +5,6 @@ import { navLinkStyle, primaryButtonStyle, secondaryButtonStyle } from "../Actio
 import { Icon, TubeRack, type IconName } from "./HomeArt";
 import { homeText, type Lang } from "./homeContent";
 import TestFinder from "./TestFinder";
-import WhatsAppButton from "./WhatsAppButton";
 import "./HomePage.css";
 
 const SITE_URL = "https://www.alsahamed.com";
@@ -165,7 +164,7 @@ function HomePage({ lang }: { lang: Lang }) {
             <div className="home-rack"><TubeRack /></div>
             <div className="home-tiles">
               <ActionTile href={LOGIN_PATH} icon="results" label={text.results} hint={text.resultsHint} primary />
-              <WhatsAppButton href={whatsappUrl()} />
+              <ActionTile href={whatsappUrl()} icon="whatsapp" label={text.whatsapp} hint={MOBILE_PHONE.label} />
               <ActionTile href={LAB_PHONE.href} icon="call" label={text.call} hint={LAB_PHONE.label} />
               <ActionTile href={MAP_URL} icon="location" label={text.location} hint={text.locationHint} />
             </div>
