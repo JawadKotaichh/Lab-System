@@ -20,7 +20,7 @@ from ..models import insurance_company as DBInsurance_company
 from ..models import lab_panel as DBLab_panel
 from ..models import lab_test_result as DBLab_test_result
 from ..models import lab_test_type as DBLab_test_type
-from ..schemas.financial_types import Money, Rate, SignedMoney, round_money
+from ..schemas.financial_types import Money, Rate, SavedSignedMoney, round_money
 from ..schemas.schema_Invoice import LabPanelChanged, LabTestChanged
 from ..schemas.schema_Statistics import (
     MonthMoney,
@@ -74,7 +74,7 @@ class _InvoiceRow(BaseModel):
     insurance_company_id: PydanticObjectId
     billing_rate: Optional[Rate] = None
     billing_currency: Optional[str] = None
-    adjustment_minor: SignedMoney = ZERO
+    adjustment_minor: SavedSignedMoney = ZERO
     total_paid: Money = ZERO
     list_of_tests: List[_TestLine] = []
     list_of_lab_panels: List[_PanelLine] = []
@@ -361,17 +361,21 @@ async def get_period_statistics(
         {"visit_date": _dates(compare_start, compare_end)},
     ]}).project(_VisitRow).to_list()
     ids = [visit.id for visit in visits]
-    bills, results, firsts, now_money, before_money = await gather(
+    bills, results, patient_visits, now_money, before_money = await gather(
         _load_bills(visits, {"visit_id": {"$in": ids}}),
         _count_results({"visit_id": {"$in": ids}}),
-        DBVisit.aggregate([
-            {"$match": {"patient_id": {"$in": list({visit.patient_id for visit in visits})}}},
-            {"$group": {"_id": "$patient_id", "first": {"$min": "$visit_date"}}},
-        ]).to_list(),
+        DBVisit.get_motor_collection().find(
+            {"patient_id": {"$in": list({visit.patient_id for visit in visits})}},
+            {"patient_id": 1, "visit_date": 1},
+        ).to_list(None),
         _load_transactions(start_date, end_date),
         _load_transactions(compare_start, compare_end),
     )
-    first_visits = {row["_id"]: row["first"] for row in firsts}
+    # The live database gives back a number, not a date, when it picks the first date itself.
+    first_visits = {}
+    for row in patient_visits:
+        patient, day = row["patient_id"], row["visit_date"]
+        first_visits[patient] = min(first_visits.get(patient, day), day)
 
     companies, expenses = Counter(), defaultdict(dict)
     counts, names, amounts = Counter(), {}, defaultdict(dict)
