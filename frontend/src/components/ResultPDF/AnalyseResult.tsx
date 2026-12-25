@@ -12,16 +12,28 @@ const normText = (v: unknown) =>
     .trim()
     .toLowerCase();
 
-const parseRange = (v: string): { low: number; high: number } | null => {
-  const m = v.match(/^(-?\d+(?:\.\d+)?)\s*[-–]\s*(-?\d+(?:\.\d+)?)(?:\s*.*)?$/);
-  if (!m) return null;
-  return { low: Number(m[1]), high: Number(m[2]) };
-};
+// The lowest and highest value a result can mean. "Open" means the end itself is not included.
+type Span = { low: number; high: number; lowOpen?: boolean; highOpen?: boolean };
 
-const toNum = (v: string | number): number | null => {
-  if (typeof v === "number") return Number.isFinite(v) ? v : null;
-  const n = parseFloat(v);
-  return Number.isFinite(n) ? n : null;
+// Read "5", "10,5", "<0.5", ">= 90" or "2-4". Anything else, such as "5 pending", is not a number.
+const parseResult = (value: string | number, unit?: string): Span | null => {
+  let text = normText(value);
+  const ownUnit = normText(unit);
+  if (ownUnit && text.endsWith(ownUnit)) text = text.slice(0, -ownUnit.length).trim();
+  text = text.replace(/(\d),(?=\d)/g, "$1.");
+
+  const range = text.match(/^(-?\d+(?:\.\d+)?)\s*[-–]\s*(-?\d+(?:\.\d+)?)(?:\s*.*)?$/);
+  if (range) return { low: Number(range[1]), high: Number(range[2]) };
+
+  const single = text.match(/^(<=|>=|<|>|≤|≥)?\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+))$/);
+  if (!single) return null;
+  const number = Number(single[2]);
+  const sign = single[1];
+  if (!sign) return { low: number, high: number };
+  const open = sign === "<" || sign === ">";
+  if (sign === ">" || sign === ">=" || sign === "≥") return { low: number, high: Infinity, lowOpen: open };
+  // A measured amount is never below zero, so "<0.5" is inside a normal range of 0 - 5.
+  return { low: number > 0 ? 0 : -Infinity, high: number, highOpen: open };
 };
 const normalizeGender = (g: string) => {
   const x = normText(g);
@@ -30,45 +42,20 @@ const normalizeGender = (g: string) => {
   return null;
 };
 
-function analyseNonGender(nv: NV, result: string | number): boolean {
-  if (typeof result === "string") {
-    const r = parseRange(result);
-    if (r) {
-      if (isUAndL(nv))
-        return r.low >= nv.lower_bound_value && r.high <= nv.upper_bound_value;
-      if (isUpperOnly(nv))
-        return r.high < nv.upper_bound_value && r.low < nv.upper_bound_value;
-      if (isLowerOnly(nv))
-        return r.low > nv.lower_bound_value && r.high > nv.lower_bound_value;
-      return normText(nv.description) === normText(result);
+function analyseNonGender(nv: NV, result: string | number, unit?: string): boolean {
+  if (isUAndL(nv) || isUpperOnly(nv) || isLowerOnly(nv)) {
+    const span = parseResult(result, unit);
+    if (!span) return false;
+    if (isUAndL(nv)) return span.low >= nv.lower_bound_value && span.high <= nv.upper_bound_value;
+    if (isUpperOnly(nv)) {
+      return span.high < nv.upper_bound_value || (!!span.highOpen && span.high === nv.upper_bound_value);
     }
-  }
-  if (isUAndL(nv)) {
-    const n = toNum(result);
-    if (n === null) return false;
-    return n >= nv.lower_bound_value && n <= nv.upper_bound_value;
-  }
-
-  if (isUpperOnly(nv)) {
-    const n = toNum(result);
-    if (n === null) return false;
-    return n < nv.upper_bound_value;
-  }
-
-  if (isLowerOnly(nv)) {
-    const n = toNum(result);
-    if (n === null) return false;
-    return n > nv.lower_bound_value;
+    return span.low > nv.lower_bound_value || (!!span.lowOpen && span.low === nv.lower_bound_value);
   }
 
   if (isPosNeg(nv)) {
     const expected = normText(nv.normal_value);
-    const got = normText(result);
-
-    if (!expected) return false;
-    if (expected === "positive") return got !== "negative";
-    if (expected === "negative") return got === "negative";
-    return got === expected;
+    return expected !== "" && normText(result).split(/[^a-z]/)[0] === expected;
   }
 
   return normText(nv.description) === normText(result);
@@ -78,14 +65,15 @@ export default function AnalyseResult(
   nv: NV,
   result: string | number,
   gender: string,
+  unit?: string,
 ): boolean {
   if (isByGender(nv)) {
     const g = normalizeGender(gender);
     if (!g) return false;
     const picked =
       g === "male" ? nv.male_normal_value_type : nv.female_normal_value_type;
-    return analyseNonGender(picked as unknown as NV, result);
+    return analyseNonGender(picked as unknown as NV, result, unit);
   }
 
-  return analyseNonGender(nv, result);
+  return analyseNonGender(nv, result, unit);
 }

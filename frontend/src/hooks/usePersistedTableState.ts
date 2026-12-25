@@ -97,7 +97,7 @@ const writeState = (state: SavedTableState) => {
   return params;
 };
 
-// Preserve unchanged slices: opening a filter or changing sort must not refetch data.
+// Preserve unchanged slices: opening a filter must not refetch data.
 const reconcileState = (previous: SavedTableState, next: SavedTableState): SavedTableState => {
   const pagination = previous.pagination.pageIndex === next.pagination.pageIndex && previous.pagination.pageSize === next.pagination.pageSize ? previous.pagination : next.pagination;
   const columnFilters = JSON.stringify(previous.columnFilters) === JSON.stringify(next.columnFilters) ? previous.columnFilters : next.columnFilters;
@@ -106,6 +106,11 @@ const reconcileState = (previous: SavedTableState, next: SavedTableState): Saved
   return pagination === previous.pagination && columnFilters === previous.columnFilters && sorting === previous.sorting && showFilters === previous.showFilters
     ? previous : { pagination, columnFilters, sorting, showFilters };
 };
+
+// The server sorts the whole list, not only the page on screen.
+export type SortParams = { sort_by?: string; descending?: boolean };
+export const sortParams = ([first]: SortingState): SortParams =>
+  first ? { sort_by: first.id, descending: first.desc } : {};
 
 export const usePersistedTableState = (defaultSorting: SortingState = []) => {
   const location = useLocation();
@@ -165,9 +170,11 @@ export const usePersistedTableState = (defaultSorting: SortingState = []) => {
     if (JSON.stringify(previous.columnFilters) === JSON.stringify(next)) return previous;
     return { ...previous, columnFilters: next, pagination: { ...previous.pagination, pageIndex: 0 } };
   }), [updateState]);
-  const setSorting = useCallback((update: SetStateAction<SortingState>) => updateState(previous => ({
-    ...previous, sorting: typeof update === "function" ? update(previous.sorting) : update,
-  })), [updateState]);
+  const setSorting = useCallback((update: SetStateAction<SortingState>) => updateState(previous => {
+    const next = typeof update === "function" ? update(previous.sorting) : update;
+    if (JSON.stringify(previous.sorting) === JSON.stringify(next)) return previous;
+    return { ...previous, sorting: next, pagination: { ...previous.pagination, pageIndex: 0 } };
+  }), [updateState]);
   const setShowFilters = useCallback((update: SetStateAction<Record<string, boolean>>) => updateState(previous => ({
     ...previous, showFilters: typeof update === "function" ? update(previous.showFilters) : update,
   })), [updateState]);

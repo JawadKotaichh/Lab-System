@@ -3,7 +3,7 @@ import { Plus as AddActionIcon, Pencil as EditActionIcon, Trash2 as RemoveAction
 import SaveButton from "../SaveButton";
 import { useFormValidation, ValidationSummary, FieldError, required, numberError } from "../FormValidation";
 import React, { useEffect, useRef, useState } from "react";
-import type { labPanelsWithIdsList, labTestCategoryParams } from "../types";
+import type { labPanelsWithIdsList, labTest, labTestCategoryParams } from "../types";
 import {
   fetchAllLabTestTypeCategories,
   fetchLabPanelWithTests,
@@ -25,9 +25,8 @@ import {
   labPanelMainPageURL,
   labTestEditPageURL,
 } from "../data";
-import Pagination from "../Pagination";
 import renderNormalValue from "../renderNormalValue";
-import AddTestToPanelTable from "./AddTestToPanelTable";
+import AddTestsWindow from "../AddTestsWindow";
 import TableBox from "../TableBox";
 import LoadingPage from "../LoadingPage/LoadingPage";
 
@@ -40,16 +39,11 @@ const toTitleCase = (value: string) =>
 const EditLabPanel: React.FC<EditLabPanelProps> = ({ title }) => {
   const { lab_panel_id } = useParams();
   const [show, setShow] = useState<boolean>(false);
-  const [addError, setAddError] = useState<string>("");
   const [state, setState] = useState<string>("");
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>("");
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const [totalPages, setTotalPages] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(50);
-  const [totalNumberOfTests, setTotalNumberOfTests] = useState<number>(0);
 
   const [labTestCategories, setLabTestCategories] = useState<
     labTestCategoryParams[]
@@ -84,22 +78,7 @@ const EditLabPanel: React.FC<EditLabPanelProps> = ({ title }) => {
       })
       .catch((err) => setError(getApiErrorMessage(err, "Could not load data")))
       .finally(() => setLoading(false));
-  }, [currentPage, pageSize]);
-
-  // useEffect(() => {
-  //   setLoading(true);
-  //   Promise.all([
-  //     fetchLabTestTypePaginated(currentPage, pageSize),
-  //     fetchAllLabTestTypeCategories(),
-  //   ])
-  //     .then(([testData, categoryData]) => {
-  //       setTotalPages(testData.total_pages);
-  //       setTotalNumberOfTests(testData.TotalNumberOfTests);
-  //       setLabTestCategories(categoryData);
-  //     })
-  //     .catch((err) => setError(getApiErrorMessage(err, "Could not load data")))
-  //     .finally(() => setLoading(false));
-  // }, [currentPage, pageSize]);
+  }, []);
 
   const handleEditTest = (lab_test_id: string) => {
     navigate(`${labTestEditPageURL}${lab_test_id}`);
@@ -167,6 +146,11 @@ const EditLabPanel: React.FC<EditLabPanelProps> = ({ title }) => {
     }));
   };
   const handleAddButton = () => setShow(true);
+  const addTests = (tests: labTest[]) => setData((prev) => ({
+    ...prev,
+    list_of_lab_test_ids: [...prev.list_of_lab_test_ids, ...tests.map((test) => test.lab_test_id)],
+    lab_panel: { ...prev.lab_panel, lab_tests: [...(prev.lab_panel.lab_tests ?? []), ...tests] },
+  }));
 
   const validation = useFormValidation([
     { name: "panel_name", label: "Lab panel name", error: required(data.lab_panel.panel_name, "Lab panel name") },
@@ -266,16 +250,7 @@ const EditLabPanel: React.FC<EditLabPanelProps> = ({ title }) => {
         </div>
       </div>
 
-      <div className="flex justify-between items-center mb-4">
-        <Pagination
-          TotalNumberOfPaginatedItems={totalNumberOfTests}
-          setPageSize={setPageSize}
-          pageSize={pageSize}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          setCurrentPage={setCurrentPage}
-        />
-
+      <div className="flex justify-end items-center mb-4">
         <ActionButton {...validation.field("tests")} onClick={handleAddButton} variant="secondary" icon={AddActionIcon}>
           Add Test
         </ActionButton>
@@ -331,16 +306,8 @@ const EditLabPanel: React.FC<EditLabPanelProps> = ({ title }) => {
         </TableBox>
       )}
 
-      <AddTestToPanelTable
-        addError={addError}
-        setAddError={setAddError}
-        showAddForLabPanels={show}
-        setShowAddForLabPanels={setShow}
-        data={data}
-        setData={setData}
-        error={error}
-        setError={setError}
-      />
+      {show && <AddTestsWindow existingIds={new Set(data.list_of_lab_test_ids)} existingNote="Already in this panel"
+        onAdd={addTests} onClose={() => setShow(false)} />}
 
       <div className="flex justify-end">
         <SaveButton saving={saving} className="mt-5" onClick={() => void handleSave()}>

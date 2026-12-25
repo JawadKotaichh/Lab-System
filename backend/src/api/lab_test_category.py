@@ -1,5 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Path, status
 from ..models import lab_test_category as DBlab_test_category
+from ..models import lab_panel as DBLab_panel
+from ..models import lab_test_type as DBLab_test_type
 from ..schemas.schema_lab_test_category import lab_test_category, update_lab_test_category
 from beanie import PydanticObjectId
 from fastapi.responses import Response
@@ -9,6 +11,8 @@ from math import ceil
 from typing import Any, Dict, List
 from fastapi import Query
 from .deps import require_admin
+from ..search import contains
+from ..sorting import sorted_page
 
 router = APIRouter(
     prefix="/lab_test_category",
@@ -21,18 +25,24 @@ async def get_lab_test_category_with_page_size(
     page_number: int = Path(..., ge=1),
     page_size: int = Path(..., ge=1, le=100),
     lab_test_category_name: str | None = Query(None),
+    sort_by: str | None = Query(None),
+    descending: bool = Query(False),
 ):
     offset = (page_number - 1) * page_size
     insurance_companies: List[Dict[str, Any]] = []
     
     mongo_filter: dict[str, Any] = {}
     if lab_test_category_name:
-        mongo_filter["lab_test_category_name"] = {"$regex": lab_test_category_name, "$options": "i"}
+        mongo_filter["lab_test_category_name"] = contains(lab_test_category_name)
     
-    cursor = DBlab_test_category.find(mongo_filter).skip(offset).limit(page_size)
+    page_categories = await sorted_page(
+        DBlab_test_category, mongo_filter,
+        sort_by if sort_by == "lab_test_category_name" else None,
+        descending, offset, page_size,
+    )
     total_number_of_lab_test_category = await DBlab_test_category.find(mongo_filter).count()
 
-    async for current_lab_test_category in cursor:
+    for current_lab_test_category in page_categories:
         insurance_companies.append({
             "lab_test_category_id": str(current_lab_test_category.id),
             "lab_test_category_name": current_lab_test_category.lab_test_category_name,
@@ -77,8 +87,8 @@ async def create_lab_test_category(data: lab_test_category):
     return new_lab_test_category
 
 
-@router.get("/{lab_test_category_id}")
-async def get_lab_test_category(lab_test_category_id: str,response_model=Dict[str, Any]):
+@router.get("/{lab_test_category_id}", response_model=Dict[str, Any])
+async def get_lab_test_category(lab_test_category_id: str):
     
     if not PydanticObjectId.is_valid(lab_test_category_id):
         raise HTTPException(400, "Invalid lab_test_category ID")
@@ -124,5 +134,10 @@ async def delete_lab_test_category(lab_test_category_id: str):
     )
     if lab_test_category_to_be_deleted is None:
         raise HTTPException(404, f"lab_test_category {lab_test_category_id} not found")
+    category_id = lab_test_category_to_be_deleted.id
+    if await DBLab_test_type.find_one(DBLab_test_type.lab_test_category_id == category_id) or await DBLab_panel.find_one(
+        DBLab_panel.lab_panel_category_id == category_id
+    ):
+        raise HTTPException(409, "This category still has lab tests or panels in it. Move them to another category first")
     await lab_test_category_to_be_deleted.delete()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

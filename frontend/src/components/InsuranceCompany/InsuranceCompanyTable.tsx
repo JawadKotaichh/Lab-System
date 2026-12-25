@@ -4,7 +4,6 @@ import {
   useReactTable,
   getCoreRowModel,
   getPaginationRowModel,
-  getSortedRowModel,
 } from "@tanstack/react-table";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { insuranceCompanyParams } from "../types";
@@ -21,7 +20,7 @@ import Pagination from "../Pagination";
 import { getInsuranceCompanyColumns } from "../tableData";
 import GenericTable from "../react-table/GeneralTable";
 import { Building2 } from "lucide-react";
-import { usePersistedTableState } from "../../hooks/usePersistedTableState";
+import { sortParams, usePersistedTableState } from "../../hooks/usePersistedTableState";
 
 const InsuranceCompanyTable = () => {
   const [data, setData] = useState<insuranceCompanyParams[]>([]);
@@ -70,12 +69,12 @@ const InsuranceCompanyTable = () => {
     state: { pagination, columnFilters, sorting },
     manualPagination: true,
     manualFiltering: true,
-    manualSorting: false,
+    manualSorting: true,
+    enableMultiSort: false,
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
     onColumnFiltersChange: setColumnFilters,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
   });
 
@@ -95,7 +94,7 @@ const InsuranceCompanyTable = () => {
         const res = await fetchInsuranceCompaniesPaginated(
           pagination.pageIndex + 1,
           pagination.pageSize,
-          filters,
+          { ...filters, ...sortParams(sorting) },
           controller.signal
         );
         if (controller.signal.aborted) return;
@@ -111,7 +110,7 @@ const InsuranceCompanyTable = () => {
 
     void loadPage();
     return () => controller.abort();
-  }, [pagination.pageIndex, pagination.pageSize, columnFilters, refreshKey]);
+  }, [pagination.pageIndex, pagination.pageSize, columnFilters, sorting, refreshKey]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

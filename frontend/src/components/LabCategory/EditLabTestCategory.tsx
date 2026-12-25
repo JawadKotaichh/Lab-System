@@ -1,4 +1,5 @@
 import SaveButton from "../SaveButton";
+import { useSaving } from "../../hooks/useSaving";
 import { useFormValidation, ValidationSummary, FieldError, required } from "../FormValidation";
 import { useEffect, useState } from "react";
 import api, { getApiErrorMessage } from "../../api";
@@ -60,6 +61,7 @@ const EditLabTestCategory = ({ title }: PageTitle) => {
   const validation = useFormValidation([
     { name: "lab_test_category_name", label: "Category name", error: required(data.lab_test_category_name, "Category name") },
   ]);
+  const { saving, run } = useSaving();
   const handleSave = async () => {
     if (!validation.validate()) { setState(""); return; }
     setState("");
@@ -122,7 +124,7 @@ const EditLabTestCategory = ({ title }: PageTitle) => {
         ))}
       </div>
 
-      <SaveButton className="mt-5" onClick={() => void handleSave()}>Save</SaveButton>
+      <SaveButton saving={saving} className="mt-5" onClick={() => void run(handleSave)}>Save</SaveButton>
       {state && <p role="alert" className={stateStyle}>{state}</p>}
     </div>
   );

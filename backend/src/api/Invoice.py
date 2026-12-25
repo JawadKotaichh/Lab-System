@@ -7,8 +7,11 @@ from ..models import Invoice as DBInvoice
 from ..models import Financial_transaction as DBFinancial_transaction
 from ..schemas.schema_Invoice import (
     Invoice,
+    InvoiceTotalRow,
+    LabPanelChanged,
     LabTestChanged,
     MonthlyInvoiceSummary,
+    MonthlyTotals,
     PaginatedInvoices,
     invoiceData,
     update_invoice,
@@ -19,7 +22,8 @@ from ..schemas.schema_Patient import Patient
 from fastapi.responses import Response
 from fastapi_pagination import Page
 from fastapi_pagination.ext.beanie import apaginate
-from typing import Dict, List
+from typing import Dict, List, Optional
+from pydantic import BaseModel, Field
 from math import ceil
 from fastapi import Query
 from beanie import PydanticObjectId
@@ -34,7 +38,7 @@ from ..schemas.schema_Lab_Test_Result import Lab_test_result
 from ..models import lab_test_category as DBLab_test_category
 from ..models import lab_test_type as DBLab_test_type
 from .deps import require_admin, require_visit_access
-from ..schemas.financial_types import MAX_MONEY, round_money
+from ..schemas.financial_types import MAX_MONEY, Money, Rate, SignedMoney, round_money
 from ..visit_read import VisitReadContext, load_catalog
 
 
@@ -55,6 +59,60 @@ async def get_next_sequence(name: str) -> int:
     return counter["seq"]
 
 
+def empty_invoice(visit: DBVisit, patient: DBPatient, invoice_number: int) -> DBInvoice:
+    return DBInvoice(
+        visit_id=visit.id,
+        list_of_tests=[],
+        list_of_lab_panels=[],
+        visit_date=visit.visit_date,
+        adjustment_minor=0,
+        insurance_company_id=patient.insurance_company_id,
+        invoice_number=invoice_number,
+    )
+
+
+def empty_payment(visit: DBVisit, patient: DBPatient, currency: str) -> DBFinancial_transaction:
+    return DBFinancial_transaction(
+        id=visit.id,  # A visit gets one payment row, even if two people save at once.
+        type="Income",
+        currency=currency,
+        date=visit.visit_date,
+        amount=0,
+        description=f"Paid by: {patient.name}",
+        category="Visit By System",
+        visit_id=visit.id,
+    )
+
+
+async def get_or_create_invoice(visit: DBVisit) -> tuple[DBInvoice, bool]:
+    """Also repairs a visit whose saving was cut short before its invoice was made."""
+    invoice = await DBInvoice.find_one(DBInvoice.visit_id == visit.id)
+    if invoice is not None:
+        return invoice, False
+
+    patient = await DBPatient.get(visit.patient_id)
+    if patient is None:
+        raise HTTPException(status_code=404, detail="Patient for visit not found")
+    insurer = await DBInsurance_company.get(patient.insurance_company_id)
+    if insurer is None:
+        raise HTTPException(status_code=404, detail="Insurance company not found")
+
+    if await DBFinancial_transaction.find_one(DBFinancial_transaction.visit_id == visit.id) is None:
+        try:
+            await empty_payment(visit, patient, insurer.currency).insert()
+        except DuplicateKeyError:
+            pass
+    invoice = empty_invoice(visit, patient, await get_next_sequence("invoice_number"))
+    try:
+        await invoice.insert()
+    except DuplicateKeyError:
+        saved = await DBInvoice.find_one(DBInvoice.visit_id == visit.id)
+        if saved is None:
+            raise
+        return saved, False
+    return invoice, True
+
+
 router = APIRouter(prefix="/invoices", tags=["invoices"])
 
 
@@ -73,6 +131,16 @@ def saved_invoice_prices(invoice):
         {str(test.lab_test_id): test.price for test in invoice.list_of_tests},
         {str(panel.id): panel.lab_panel_price or Decimal("0") for panel in invoice.list_of_lab_panels},
     )
+
+
+def saved_invoice_tests(invoice: DBInvoice) -> List[Lab_test_type]:
+    return [Lab_test_type(
+        lab_test_id=str(test.lab_test_id), nssf_id=test.nssf_id,
+        lab_test_category_id=str(test.lab_test_category_id),
+        lab_test_category_name=getattr(test, "lab_test_category_name", None),
+        name=test.name, unit=test.unit, price=test.price,
+        normal_value_list=test.normal_value_list,
+    ) for test in invoice.list_of_tests]
 
 
 async def _calculate_invoice_total(invoice: DBInvoice, visit: DBVisit) -> Decimal:
@@ -100,9 +168,85 @@ async def _validate_invoice_total(invoice: DBInvoice, visit: DBVisit) -> None:
         raise HTTPException(422, "The adjustment makes the net total negative")
 
 
+# The monthly summary reads only these fields, because invoices hold full copies of their tests.
+class _SummaryVisit(BaseModel):
+    id: PydanticObjectId = Field(alias="_id")
+    patient_id: PydanticObjectId
+    visit_date: datetime
+
+
+class _SummaryOrder(BaseModel):
+    visit_id: PydanticObjectId
+    lab_test_type_id: PydanticObjectId
+    lab_panel_id: Optional[PydanticObjectId] = None
+
+
+class _SummaryTest(BaseModel):
+    lab_test_id: Optional[str] = None
+    price: Money
+
+
+class _SummaryPanel(BaseModel):
+    id: str
+    lab_panel_price: Money
+
+
+class _SummaryInvoice(BaseModel):
+    invoice_number: int
+    visit_id: PydanticObjectId
+    billing_rate: Optional[Rate] = None
+    billing_currency: Optional[str] = None
+    adjustment_minor: SignedMoney = Decimal("0")
+    list_of_tests: List[_SummaryTest]
+    list_of_lab_panels: List[_SummaryPanel]
+    list_of_lab_tests_ids_changed: List[LabTestChanged] = []
+    list_of_lab_panels_ids_changed: List[LabPanelChanged] = []
+
+    class Settings:
+        projection = {
+            "invoice_number": 1,
+            "visit_id": 1,
+            "billing_rate": 1,
+            "billing_currency": 1,
+            "adjustment_minor": 1,
+            "list_of_tests.lab_test_id": 1,
+            "list_of_tests.price": 1,
+            "list_of_lab_panels.id": 1,
+            "list_of_lab_panels.lab_panel_price": 1,
+            "list_of_lab_tests_ids_changed": 1,
+            "list_of_lab_panels_ids_changed": 1,
+        }
+
+
+def _invoice_total(invoice, orders, insurer: DBInsurance_company, catalog) -> Decimal:
+    """The same total as the full invoice, without building its tests."""
+    tests, panels = saved_invoice_prices(invoice)
+    rate = invoice.billing_rate
+    if rate is None:
+        rate = insurer.rate
+        catalog_tests, catalog_panels, categories = catalog
+        for order in _missing_invoice_orders(orders, tests, panels):
+            test = catalog_tests.get(order.lab_test_type_id)
+            if test is None or test.lab_test_category_id not in categories:
+                raise HTTPException(400, f"Lab test type: {order.lab_test_type_id} not found!")
+            if order.lab_panel_id is None:
+                tests[str(test.id)] = test.price
+                continue
+            panel = catalog_panels.get(order.lab_panel_id)
+            if panel is None:
+                raise HTTPException(400, f"Invalid lab panel id: {order.lab_panel_id}")
+            panels[str(panel.id)] = panel.lab_panel_price
+        # Saved prices count only for tests that are still in the visit.
+        test_ids = {str(order.lab_test_type_id) for order in orders if not order.lab_panel_id}
+        panel_ids = {str(order.lab_panel_id) for order in orders if order.lab_panel_id}
+        tests = {test_id: tests[test_id] for test_id in test_ids}
+        panels = {panel_id: panels[panel_id] for panel_id in panel_ids}
+    return round_money(invoice_subtotal(tests, panels, invoice, rate) + invoice.adjustment_minor)
+
+
 @router.get(
     "/{insurance_company_id}/get_monthly_summary",
-    response_model=MonthlyInvoiceSummary | List[invoiceData],
+    response_model=MonthlyTotals | MonthlyInvoiceSummary | List[invoiceData],
     dependencies=[Depends(require_admin)],
 )
 async def get_monthly_summary_invoice(
@@ -110,7 +254,9 @@ async def get_monthly_summary_invoice(
     start_date: date | datetime = Query(...),
     end_date: date | datetime = Query(...),
     include_issues: bool = False,
+    totals_only: bool = False,
 ):
+    """The website asks for totals_only. Pages opened before that change still get full invoices."""
     if not PydanticObjectId.is_valid(insurance_company_id):
         raise HTTPException(
             status_code=400,
@@ -124,16 +270,20 @@ async def get_monthly_summary_invoice(
     if end_day < date.max:
         date_range["$lt"] = datetime.combine(end_day + timedelta(days=1), time.min)
     insurer_id = PydanticObjectId(insurance_company_id)
-    visits = await DBVisit.find({"visit_date": date_range}).to_list()
+    visits = await DBVisit.find({"visit_date": date_range}).project(_SummaryVisit).to_list()
     visits_by_id = {visit.id: visit for visit in visits}
     filters = {
         "insurance_company_id": {"$in": [insurer_id, str(insurer_id)]},
         "$or": [{"visit_id": {"$in": list(visits_by_id)}}, {"visit_date": date_range}],
     }
-    invoices = await DBInvoice.find(filters).to_list()
-    summary = MonthlyInvoiceSummary(invoices=[], unavailable_invoice_numbers=[])
+    if totals_only:
+        invoices = await DBInvoice.find(filters).project(_SummaryInvoice).to_list()
+        summary = MonthlyTotals(invoices=[], unavailable_invoice_numbers=[])
+    else:
+        invoices = await DBInvoice.find(filters).to_list()
+        summary = MonthlyInvoiceSummary(invoices=[], unavailable_invoice_numbers=[])
     if not invoices:
-        return summary if include_issues else summary.invoices
+        return summary if include_issues or totals_only else summary.invoices
 
     insurance_company = await DBInsurance_company.get(insurer_id)
     if insurance_company is None:
@@ -149,7 +299,7 @@ async def get_monthly_summary_invoice(
     patients = await DBPatient.find({"_id": {"$in": patient_ids}}).to_list()
     patients_by_id = {patient.id: patient for patient in patients}
 
-    orders = await DBLab_test_result.find({"visit_id": {"$in": visit_ids}}).to_list()
+    orders = await DBLab_test_result.find({"visit_id": {"$in": visit_ids}}).project(_SummaryOrder).to_list()
     orders_by_visit = defaultdict(list)
     for order in orders:
         orders_by_visit[order.visit_id].append(order)
@@ -164,6 +314,7 @@ async def get_monthly_summary_invoice(
         ))
     tests, panels, categories = await load_catalog(missing_orders)
 
+    rows = []
     for invoice in invoices:
         if invoice.visit_id in moved_visit_ids:
             continue
@@ -173,23 +324,36 @@ async def get_monthly_summary_invoice(
             summary.unavailable_invoice_numbers.append(invoice.invoice_number)
             continue
         try:
-            row = await _invoice_from_results(
-                str(db_visit.id), db_visit, invoice, preserve_snapshot=True,
-                orders=orders_by_visit[invoice.visit_id], db_patient=db_patient,
-                db_insurance_company=insurance_company,
-                context=VisitReadContext(patient=db_patient, insurance=insurance_company,
-                    results=orders_by_visit[invoice.visit_id], tests=tests, panels=panels, categories=categories),
-            )
-            summary.invoices.append(row)
+            if totals_only:
+                row = InvoiceTotalRow(
+                    visit_date=db_visit.visit_date,
+                    patient_name=db_patient.name,
+                    insurance_company_name=insurance_company.insurance_company_name,
+                    total=_invoice_total(invoice, orders_by_visit[invoice.visit_id],
+                                         insurance_company, (tests, panels, categories)),
+                    currency=invoice.billing_currency or insurance_company.currency,
+                    has_adjustment=bool(invoice.adjustment_minor),
+                )
+            else:
+                row = await _invoice_from_results(
+                    str(db_visit.id), db_visit, invoice,
+                    orders=orders_by_visit[invoice.visit_id], db_patient=db_patient,
+                    db_insurance_company=insurance_company,
+                    context=VisitReadContext(patient=db_patient, insurance=insurance_company,
+                        results=orders_by_visit[invoice.visit_id], tests=tests, panels=panels, categories=categories),
+                )
+            rows.append((db_visit.visit_date, invoice.invoice_number, row))
         except HTTPException as exc:
             if exc.status_code not in (400, 404):
                 raise
             summary.unavailable_invoice_numbers.append(invoice.invoice_number)
-    summary.invoices.sort(key=lambda row: (row.invoice_data.visit_date, row.invoice_data.invoice_number))
+    summary.invoices = [row for *_, row in sorted(rows, key=lambda item: item[:2])]
     summary.unavailable_invoice_numbers.sort()
-    if summary.unavailable_invoice_numbers and not include_issues:
+    if include_issues or totals_only:
+        return summary
+    if summary.unavailable_invoice_numbers:
         raise HTTPException(409, "Some invoices could not be priced for this report")
-    return summary if include_issues else summary.invoices
+    return summary.invoices
 
 
 @router.put(
@@ -215,7 +379,7 @@ async def update_current_invoice(visit_id: str, update_data: update_invoice):
         update_data.list_of_tests is None or update_data.list_of_lab_panels is None
     ):
         billing = await _invoice_from_results(
-            visit_id, db_visit, existing_invoice, preserve_snapshot=True
+            visit_id, db_visit, existing_invoice
         )
         existing_invoice.list_of_tests = billing.invoice_data.list_of_tests
         existing_invoice.list_of_lab_panels = billing.invoice_data.list_of_lab_panels
@@ -246,10 +410,13 @@ async def update_current_invoice(visit_id: str, update_data: update_invoice):
         existing_invoice.visit_date = update_data.visit_date
     if update_data.list_of_tests is not None:
         list_of_test_types: List[Lab_test_type] = []
+        category_ids = {PydanticObjectId(test.lab_test_category_id) for test in update_data.list_of_tests}
+        categories = {
+            category.id: category
+            for category in await DBlab_test_category.find({"_id": {"$in": list(category_ids)}}).to_list()
+        } if category_ids else {}
         for test in update_data.list_of_tests:
-            db_category = await DBlab_test_category.find_one(
-                DBlab_test_category.id == PydanticObjectId(test.lab_test_category_id)
-            )
+            db_category = categories.get(PydanticObjectId(test.lab_test_category_id))
             if db_category is None:
                 raise HTTPException(
                     status_code=404,
@@ -298,23 +465,74 @@ async def update_current_invoice(visit_id: str, update_data: update_invoice):
     total_price = round_money(total_price + existing_invoice.adjustment_minor)
     if total_price < 0:
         raise HTTPException(422, "The adjustment makes the net total negative")
+    payment = await DBFinancial_transaction.find_one(
+        DBFinancial_transaction.visit_id == db_visit.id
+    )
     if update_data.total_paid is not None:
-        existing_invoice.total_paid = update_data.total_paid
-
-        existing_financial_transacion = await DBFinancial_transaction.find_one(
-            DBFinancial_transaction.visit_id == PydanticObjectId(visit_id)
-        )
-        if existing_financial_transacion is not None:
-            existing_financial_transacion.amount = update_data.total_paid
-            await existing_financial_transacion.replace()
-        else:
+        if payment is None:
             raise HTTPException(
                 status_code=400,
                 detail=f"No financial_transacion found for visit with id: {visit_id}!",
             )
+        existing_invoice.total_paid = update_data.total_paid
+        payment.amount = update_data.total_paid
+    if payment is not None:
+        # A payment is always in the currency of its invoice.
+        payment.currency = existing_invoice.billing_currency or db_insurance_company.currency
+        await payment.replace()
     await existing_invoice.replace()
 
     return existing_invoice
+
+
+async def move_invoices_to_insurer(patient: DBPatient, insurer: DBInsurance_company) -> None:
+    """Unpaid visits follow their patient to a new insurer.
+    Paid visits keep the insurer, rate and currency they were billed with."""
+    visits = {visit.id: visit for visit in await DBVisit.find(DBVisit.patient_id == patient.id).to_list()}
+    if not visits:
+        return
+    old_insurer = await DBInsurance_company.get(patient.insurance_company_id)
+    moved = []
+    for invoice in await DBInvoice.find({"visit_id": {"$in": list(visits)}}).to_list():
+        if invoice.total_paid > 0:
+            if invoice.billing_rate is None and old_insurer is not None:
+                # An older bill still follows the patient. Save the prices it was paid at.
+                try:
+                    billing = await _invoice_from_results(
+                        str(invoice.visit_id), visits[invoice.visit_id], invoice,
+                        db_patient=patient, db_insurance_company=old_insurer,
+                    )
+                except HTTPException:
+                    continue  # One of its tests was deleted, so it has no price to save.
+                invoice.list_of_tests = billing.invoice_data.list_of_tests
+                invoice.list_of_lab_panels = billing.invoice_data.list_of_lab_panels
+                invoice.insurance_company_id = old_insurer.id
+                invoice.billing_rate = old_insurer.rate
+                invoice.billing_currency = old_insurer.currency
+                await invoice.replace()
+            continue
+
+        saved = invoice.billing_rate is not None
+        old_rate = invoice.billing_rate if saved else old_insurer.rate if old_insurer else None
+        old_currency = invoice.billing_currency or (old_insurer.currency if old_insurer else None)
+        ratio = insurer.rate / old_rate if old_rate else Decimal("0")
+        if old_currency != insurer.currency:
+            # Prices and discounts typed by hand are in the old currency.
+            for item in invoice.list_of_lab_tests_ids_changed + invoice.list_of_lab_panels_ids_changed:
+                item.new_price = round_money(item.new_price * ratio)
+            invoice.adjustment_minor = round_money(invoice.adjustment_minor * ratio)
+        invoice.insurance_company_id = insurer.id
+        if saved:
+            invoice.billing_rate = insurer.rate
+            invoice.billing_currency = insurer.currency
+            total = invoice_subtotal(*saved_invoice_prices(invoice), invoice, insurer.rate)
+            if total + invoice.adjustment_minor < 0:
+                invoice.adjustment_minor = round_money(invoice.adjustment_minor * ratio)
+        await invoice.replace()
+        moved.append(invoice.visit_id)
+    await DBFinancial_transaction.find({"visit_id": {"$in": moved}}).update_many(
+        {"$set": {"currency": insurer.currency}}
+    )
 
 
 @router.put(
@@ -337,7 +555,7 @@ async def override_test_price(visit_id: str, body: LabTestChanged):
         raise HTTPException(status_code=404, detail="Invoice not found")
 
     if invoice.billing_rate is None:
-        billing = await _invoice_from_results(visit_id, db_visit, invoice, preserve_snapshot=True)
+        billing = await _invoice_from_results(visit_id, db_visit, invoice)
         invoice.list_of_tests = billing.invoice_data.list_of_tests
         invoice.list_of_lab_panels = billing.invoice_data.list_of_lab_panels
     invoice.list_of_lab_tests_ids_changed = [
@@ -350,37 +568,9 @@ async def override_test_price(visit_id: str, body: LabTestChanged):
     return invoice
 
 
-@router.get(
-    "/{visit_id}/rebuild_invoice",
-    response_model=invoiceData,
-    dependencies=[Depends(require_admin)],
-)
-async def rebuild_invoice(visit_id: str):
-    if not PydanticObjectId.is_valid(visit_id):
-        raise HTTPException(status_code=400, detail="Invalid Visit ID")
-    db_visit = await DBVisit.get(PydanticObjectId(visit_id))
-    if not db_visit:
-        raise HTTPException(status_code=400, detail=f"Visit Id:{visit_id} not found!")
-
-    db_invoice = await DBInvoice.find_one(DBInvoice.visit_id == db_visit.id)
-    if not db_invoice:
-        raise HTTPException(404, detail="Invoice not found")
-    output = await _invoice_from_results(
-        visit_id, db_visit, db_invoice,
-        preserve_snapshot=db_invoice.billing_rate is not None,
-        refresh_orders=True,
-    )
-    db_invoice.list_of_tests = output.invoice_data.list_of_tests
-    db_invoice.list_of_lab_panels = output.invoice_data.list_of_lab_panels
-    await _validate_invoice_total(db_invoice, db_visit)
-    await db_invoice.replace()
-    return output
-
-
 async def _invoice_from_results(
     visit_id: str, db_visit: DBVisit, db_invoice: DBInvoice,
-    preserve_snapshot: bool = False,
-    *, orders: list | None = None, refresh_orders: bool = False,
+    *, orders: list | None = None,
     db_patient: DBPatient | None = None,
     db_insurance_company: DBInsurance_company | None = None,
     context: VisitReadContext | None = None,
@@ -388,10 +578,9 @@ async def _invoice_from_results(
     """Build billable membership from saved orders, including blank results.
 
     Invoice reads preserve existing price snapshots and overrides and never write.
-    A rebuild refreshes membership and keeps saved prices for confirmed lines.
     """
 
-    use_saved_billing = preserve_snapshot and db_invoice.billing_rate is not None and not refresh_orders
+    use_saved_billing = db_invoice.billing_rate is not None
     db_list_of_lab_tests_results = [] if use_saved_billing else orders
     if db_list_of_lab_tests_results is None:
         db_list_of_lab_tests_results = await DBLab_test_result.find(
@@ -400,20 +589,13 @@ async def _invoice_from_results(
 
     test_ids = list(dict.fromkeys(str(row.lab_test_type_id) for row in db_list_of_lab_tests_results if not row.lab_panel_id))
     panel_ids = list(dict.fromkeys(str(row.lab_panel_id) for row in db_list_of_lab_tests_results if row.lab_panel_id))
-    saved_tests = {str(test.lab_test_id): Lab_test_type(
-        lab_test_id=str(test.lab_test_id), nssf_id=test.nssf_id,
-        lab_test_category_id=str(test.lab_test_category_id),
-        lab_test_category_name=getattr(test, "lab_test_category_name", None),
-        name=test.name, unit=test.unit, price=test.price,
-        normal_value_list=test.normal_value_list,
-    ) for test in db_invoice.list_of_tests}
+    saved_tests = {test.lab_test_id: test for test in saved_invoice_tests(db_invoice)}
     saved_panels = {str(panel.id): panel for panel in db_invoice.list_of_lab_panels}
-    if preserve_snapshot:
-        # Existing invoice snapshots remain usable even if catalog items changed
-        # or were removed. Only missing invoice items need catalog lookups.
-        db_list_of_lab_tests_results = _missing_invoice_orders(
-            db_list_of_lab_tests_results, saved_tests, saved_panels,
-        )
+    # Existing invoice snapshots remain usable even if catalog items changed
+    # or were removed. Only missing invoice items need catalog lookups.
+    db_list_of_lab_tests_results = _missing_invoice_orders(
+        db_list_of_lab_tests_results, saved_tests, saved_panels,
+    )
 
     if db_patient is None:
         db_patient = await DBPatient.find_one(DBPatient.id == db_visit.patient_id)
@@ -565,7 +747,7 @@ async def _invoice_from_results(
     if use_saved_billing:
         listOfTests = list(saved_tests.values())
         listOfPanels = list(saved_panels.values())
-    elif preserve_snapshot:
+    else:
         resolved_tests = {str(test.lab_test_id): test for test in listOfTests} | saved_tests
         resolved_panels = {str(panel.id): panel for panel in listOfPanels} | saved_panels
         listOfTests = [resolved_tests[test_id] for test_id in test_ids]
@@ -608,59 +790,10 @@ async def create_invoice(visit_id: str, response: Response):
             status_code=400, detail=f"Visit with id: ${visit_id} not found!"
         )
 
-    existing_invoice = await DBInvoice.find_one(DBInvoice.visit_id == db_visit.id)
-    if existing_invoice is not None:
+    invoice, created = await get_or_create_invoice(db_visit)
+    if not created:
         response.status_code = status.HTTP_200_OK
-        return existing_invoice
-
-    db_patient = await DBPatient.get(db_visit.patient_id)
-    if db_patient is None:
-        raise HTTPException(status_code=404, detail="Patient for visit not found")
-
-    db_invoice = DBInvoice(
-        visit_id=PydanticObjectId(visit_id),
-        list_of_tests=[],
-        list_of_lab_panels=[],
-        visit_date=db_visit.visit_date,
-        adjustment_minor=0,
-        insurance_company_id=db_patient.insurance_company_id,
-        invoice_number=await get_next_sequence("invoice_number"),
-        list_of_lab_panels_ids_changed=[],
-        list_of_lab_tests_ids_changed=[],
-    )
-    try:
-        new_invoice = await db_invoice.insert()
-    except DuplicateKeyError:
-        new_invoice = await DBInvoice.find_one(DBInvoice.visit_id == db_visit.id)
-        if new_invoice is None:
-            raise
-        response.status_code = status.HTTP_200_OK
-    if not new_invoice:
-        raise HTTPException(status_code=404, detail="Invoice was not created")
-    # db_insurance_company = await DBInsurance_company.find_one(
-    #     DBInsurance_company.id == PydanticObjectId(patient.insurance_company_id)
-    # )
-    # if not db_insurance_company:
-    #     raise HTTPException(
-    #         status_code=400,
-    #         detail=f"Insurance Company of ID: {patient.insurance_company_id} not found!",
-    #     )
-
-    # db_financial_transacion = DBFinancial_transaction(
-    #     type="Income",
-    #     currency=db_insurance_company.currency,
-    #     date=db_visit.visit_date,
-    #     amount=0.0,
-    #     description=f"Paid by: {patient.name}",
-    #     category="Visit By System",
-    #     visit_id=PydanticObjectId(visit_id),
-    # )
-    # new_financial_transaction = await db_financial_transacion.insert()
-    # if not new_financial_transaction:
-    #     raise HTTPException(
-    #         status_code=404, detail="Financial Transation was not created"
-    #     )
-    return new_invoice
+    return invoice
 
 
 @router.get("/{visit_id}/fetch_invoice", response_model=invoiceData)
@@ -668,12 +801,8 @@ async def get_invoice(
     visit_id: str,
     db_visit: DBVisit = Depends(require_visit_access),
 ):
-    db_invoice = await DBInvoice.find_one(DBInvoice.visit_id == db_visit.id)
-    if not db_invoice:
-        raise HTTPException(
-            status_code=400, detail=f"Invoice with visit id:{db_visit.id} not found!"
-        )
-    return await _invoice_from_results(visit_id, db_visit, db_invoice, preserve_snapshot=True)
+    db_invoice, _ = await get_or_create_invoice(db_visit)
+    return await _invoice_from_results(visit_id, db_visit, db_invoice)
 
 
 @router.get(
@@ -709,43 +838,41 @@ async def get_invoices_with_page_size(
 
     total_number_of_invoices = await DBInvoice.find().count()
     cursor = DBInvoice.find().skip(offset).limit(page_size)
-    allInvoices: List[Invoice] = []
-    async for invoice in cursor:
-        db_visit = await DBVisit.find_one(DBVisit.id == invoice.visit_id)
-        if not db_visit:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Visit of ID: {invoice.visit_id} not found!",
-            )
-        db_patient = await DBPatient.find_one(DBPatient.id == db_visit.patient_id)
-        if not db_patient:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Patient of ID: {db_visit.patient_id} not found!",
-            )
+    page_invoices = await cursor.to_list()
+    visits = await DBVisit.find({"_id": {"$in": [invoice.visit_id for invoice in page_invoices]}}).to_list()
+    patients = await DBPatient.find({"_id": {"$in": [visit.patient_id for visit in visits]}}).to_list()
+    patients_by_id = {patient.id: patient for patient in patients}
+    patients_by_visit_id = {visit.id: patients_by_id.get(visit.patient_id) for visit in visits}
 
-        insurer_id = invoice.insurance_company_id if invoice.billing_rate is not None else db_patient.insurance_company_id
-        db_insurance_company = await DBInsurance_company.get(insurer_id)
-        if not db_insurance_company:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Insurance Company of ID: {db_patient.insurance_company_id} not found!",
-            )
-        patient_insurance_company_rate = invoice.billing_rate if invoice.billing_rate is not None else db_insurance_company.rate
-        currentInvoice = Invoice(
+    def insurer_id(invoice: DBInvoice) -> PydanticObjectId:
+        patient = patients_by_visit_id.get(invoice.visit_id)
+        if invoice.billing_rate is None and patient is not None:
+            return patient.insurance_company_id
+        return invoice.insurance_company_id
+
+    insurers = await DBInsurance_company.find(
+        {"_id": {"$in": [insurer_id(invoice) for invoice in page_invoices]}}
+    ).to_list()
+    rates = {insurer.id: insurer.rate for insurer in insurers}
+
+    allInvoices: List[Invoice] = []
+    for invoice in page_invoices:
+        rate_now = invoice.billing_rate if invoice.billing_rate is not None else rates.get(insurer_id(invoice))
+        if rate_now is None:
+            raise HTTPException(404, f"Insurance company {insurer_id(invoice)} not found")
+        allInvoices.append(Invoice(
             adjustment_minor=invoice.adjustment_minor,
             list_of_lab_panels=invoice.list_of_lab_panels,
-            list_of_tests=invoice.list_of_tests,
-            visit_id=invoice.visit_id,
+            list_of_tests=saved_invoice_tests(invoice),
+            visit_id=str(invoice.visit_id),
             visit_date=invoice.visit_date,
-            insurance_company_id=str(insurer_id),
-            patient_insurance_company_rate=patient_insurance_company_rate,
+            insurance_company_id=str(insurer_id(invoice)),
+            patient_insurance_company_rate=rate_now,
             invoice_number=invoice.invoice_number,
             total_paid=invoice.total_paid,
             list_of_lab_panels_ids_changed=invoice.list_of_lab_panels_ids_changed,
             list_of_lab_tests_ids_changed=invoice.list_of_lab_tests_ids_changed,
-        )
-        allInvoices.append(currentInvoice)
+        ))
 
     total_pages = ceil(total_number_of_invoices / page_size)
     result = {

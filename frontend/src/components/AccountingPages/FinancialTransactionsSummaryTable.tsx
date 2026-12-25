@@ -2,20 +2,8 @@ import { Text, View } from "@react-pdf/renderer";
 import type { FinancialTransactionSummaryInvoice } from "./FinancialTransactionsSummaryList";
 import { styles } from "./FinancialTransactionsSummaryStyle";
 import amountToWords from "../Invoice/amountToWords";
-
-const pad2 = (n: number) => String(n).padStart(2, "0");
-
-const formatYMDLocal = (value: unknown) => {
-  if (!value) return "";
-  const d = value instanceof Date ? value : new Date(String(value));
-  if (Number.isNaN(d.getTime())) return "";
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-};
-
-function formatMoney(amount: number, currency: string) {
-  if (currency === "USD") return `${amount.toFixed(2)} $`;
-  return `${amount.toLocaleString("en-US", { maximumFractionDigits: 0 })} LBP`;
-}
+import { formatMoney } from "../Invoice/invoicePricing";
+import { labDay } from "../utils";
 
 const getRowCurrency = (
   row: FinancialTransactionSummaryInvoice["summaryData"][number]
@@ -87,7 +75,7 @@ const FinancialTransactionsSummaryTable = ({
                   >
                     <View style={styles.tableCol}>
                       <Text style={styles.tableCellText}>
-                        {formatYMDLocal(currentTransaction.date)}
+                        {labDay(String(currentTransaction.date))}
                       </Text>
                     </View>
 

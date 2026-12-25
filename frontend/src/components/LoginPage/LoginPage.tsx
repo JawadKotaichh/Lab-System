@@ -1,20 +1,15 @@
 import ActionButton from "../ActionButton";
 import { LogIn as LoginActionIcon } from "lucide-react";
 import { useFormValidation, ValidationSummary, FieldError, required } from "../FormValidation";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { baseURLL, getApiErrorMessage } from "../../api";
-import { fetchUser } from "../utils";
 
 type LoginInProps = {
   onSubmit?: (data: { username: string; password: string }) => Promise<void>;
-  patient_id?: string;
 };
 
-const LoginPage = ({
-  onSubmit,
-  patient_id,
-}: LoginInProps) => {
+const LoginPage = ({ onSubmit }: LoginInProps) => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -24,22 +19,6 @@ const LoginPage = ({
     { name: "username", label: "Username", error: required(username, "Username") },
     { name: "password", label: "Password", error: required(password, "Password") },
   ]);
-  useEffect(() => {
-    let cancelled = false;
-    async function loadUsername() {
-      if (!patient_id) return;
-      try {
-        const resp = await fetchUser(patient_id);
-        if (!cancelled) setUsername(resp.username ?? "");
-      } catch (err) {
-        if (!cancelled) { setUsername(""); setError(getApiErrorMessage(err, "Could not load the account username")); }
-      }
-    }
-    loadUsername();
-    return () => {
-      cancelled = true;
-    };
-  }, [patient_id]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();

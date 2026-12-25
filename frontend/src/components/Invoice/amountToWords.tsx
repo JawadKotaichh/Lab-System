@@ -1,4 +1,5 @@
 import { toWords } from "number-to-words";
+import { displayMoneyUnits } from "./invoicePricing";
 
 function titleCase(str: string): string {
   return str.replace(/\b\w/g, (char) => char.toUpperCase());
@@ -32,9 +33,4 @@ export default function amountToWords(
     const raw = `${poundWords} ${poundLabel}`;
     return prefix + titleCase(raw);
   }
-}
-
-export function displayMoneyUnits(amount: number, currency: string): number {
-  const scaled = Math.abs(amount) * (currency === "USD" ? 100 : 1);
-  return Math.sign(amount) * Math.round(scaled + Math.min(1e-8, Number.EPSILON * scaled));
 }

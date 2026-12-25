@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from beanie import PydanticObjectId
 from datetime import datetime, timezone
 from .tokens import (
@@ -14,24 +14,19 @@ from ..models import User as DBUser
 from ..models import Patient as DBPatient
 from ..models import insurance_company as DBInsuranceCompany
 from .deps import can_sign_in, get_current_principal
-from passlib.context import CryptContext
+from ..passwords import verify_password
+from ..sign_in_limit import forget_tries, start_try, undo_try
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 PROD = True
-
-pwd_context = CryptContext(schemes=["bcrypt_sha256"], deprecated="auto")
-
-
-def verify_password(password: str, password_hash: str) -> bool:
-    return pwd_context.verify(password, password_hash)
 
 
 async def verify_admin_or_user(username: str, password):
     user = await DBUser.find_one(DBUser.username == username.lower())
 
     if user:
-        if not verify_password(password, user.password_hashed):
+        if not await verify_password(password, user.password_hashed):
             raise HTTPException(status_code=401, detail="Invalid credentials")
         return {
             "ok": True,
@@ -43,7 +38,7 @@ async def verify_admin_or_user(username: str, password):
     admin = await DBAdmin.find_one(DBAdmin.username == username.lower())
 
     if admin:
-        if not verify_password(password, admin.password_hashed) or not admin.is_active:
+        if not await verify_password(password, admin.password_hashed) or not admin.is_active:
             raise HTTPException(status_code=401, detail="Invalid credentials")
         return {
             "ok": True,
@@ -80,27 +75,44 @@ async def get_own_profile(principal: dict = Depends(get_current_principal)):
 
 
 @router.post("/login")
-async def login(payload: dict, response: Response):
+async def login(payload: dict, request: Request, response: Response):
     username = payload.get("username", "").strip()
     password = payload.get("password", "").strip()
 
-    principal = await verify_admin_or_user(username, password)
-    if not principal:
-        raise HTTPException(status_code=401, detail="Invalid credentials")
+    tries = start_try(request, username)
+    try:
+        principal = await verify_admin_or_user(username, password)
+    except HTTPException:
+        raise
+    except Exception:
+        undo_try(tries)
+        raise
+    forget_tries(tries)
 
     user_id = principal["user_id"]
     role = principal["role"]
 
-    access = create_access_token(str(user_id), role)
     refresh = create_refresh_token()
 
-    await DBSession(
+    # Clear this account's finished sign-ins. Its other devices stay signed in.
+    await DBSession.find(
+        {
+            "user_id": PydanticObjectId(user_id),
+            "$or": [
+                {"revoked": True},
+                {"expires_at": {"$lt": datetime.now(timezone.utc)}},
+            ],
+        }
+    ).delete()
+
+    session = await DBSession(
         user_id=user_id,
         role=role,
         refresh_hash=hash_refresh(refresh),
         expires_at=refresh_expires_at(),
         revoked=False,
     ).insert()
+    access = create_access_token(str(user_id), role, str(session.id))
 
     set_auth_cookies(response, access, refresh, prod=PROD)
     return {
@@ -128,7 +140,9 @@ async def refresh(response: Response, refresh_token: str | None = Cookie(default
     if not await can_sign_in(session.user_id, session.role):
         raise HTTPException(status_code=401, detail="Account is not active")
 
-    new_access = create_access_token(str(session.user_id), session.role)
+    new_access = create_access_token(
+        str(session.user_id), session.role, str(session.id)
+    )
     new_refresh = create_refresh_token()
 
     # save() would bring back a sign-in that was ended while this was running.
@@ -153,10 +167,7 @@ async def refresh(response: Response, refresh_token: str | None = Cookie(default
 async def logout(response: Response, refresh_token: str | None = Cookie(default=None)):
     if refresh_token:
         rh = hash_refresh(refresh_token)
-        session = await DBSession.find_one(DBSession.refresh_hash == rh)
-        if session:
-            session.revoked = True
-            await session.save()
+        await DBSession.find(DBSession.refresh_hash == rh).delete()
 
     # clear cookies
     response.delete_cookie("access_token", path="/")

@@ -3,26 +3,28 @@ import { handlePostVisit } from "./Function";
 
 export function PostResultCheckbox({
   visitId,
-  initialPosted,
+  posted,
+  onPostedChange,
   setError,
 }: {
   visitId: string;
-  initialPosted: boolean;
+  posted: boolean;
+  onPostedChange: (visitId: string, posted: boolean) => void;
   setError: React.Dispatch<React.SetStateAction<string>>;
 }) {
-  const [posted, setPosted] = useState(initialPosted);
   const [loading, setLoading] = useState(false);
 
   const onChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const next = e.target.checked;
 
-    setPosted(next);
+    onPostedChange(visitId, next);
     setLoading(true);
+    setError("");
 
     try {
       await handlePostVisit(next, visitId, setError);
     } catch {
-      setPosted(!next);
+      onPostedChange(visitId, !next);
     } finally {
       setLoading(false);
     }

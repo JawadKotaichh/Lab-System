@@ -17,10 +17,11 @@ const TestsTableResults = ({
   const isAbnormal = (
     normalValueList: NV[],
     result: string | number,
-    gender?: string
+    gender?: string,
+    unit?: string
   ): boolean => {
     if (!normalValueList?.length) return false;
-    return !normalValueList.some((nv) => AnalyseResult(nv, result, gender!));
+    return !normalValueList.some((nv) => AnalyseResult(nv, result, gender!, unit));
   };
 
   const groupedData = groupByCategory(
@@ -71,7 +72,8 @@ const TestsTableResults = ({
                         {isAbnormal(
                           t.lab_test_type?.normal_value_list,
                           t.result,
-                          patientGender
+                          patientGender,
+                          t.lab_test_type?.unit
                         )
                           ? " *"
                           : ""}
@@ -154,7 +156,8 @@ const TestsTableResults = ({
                             {isAbnormal(
                               t.lab_test_type?.normal_value_list,
                               t.result,
-                              patientGender
+                              patientGender,
+                              t.lab_test_type?.unit
                             )
                               ? " *"
                               : ""}

@@ -6,7 +6,7 @@ import type {
   labPanel,
   labTest,
 } from "../types";
-import { invoiceTestPrice, invoicePanelPrice, invoiceNet } from "./invoicePricing";
+import { formatMoney, invoiceTestPrice, invoicePanelPrice, invoiceNet } from "./invoicePricing";
 
 const TestsTableInvoice = ({
   list_of_tests,
@@ -18,20 +18,11 @@ const TestsTableInvoice = ({
   const netTotal = invoiceNet(invoiceData);
   const headers = ["Nssf ID", "Test Name", "Price"];
 
-  const formatPrice = (currency: string, value: number = 0) => {
-    return currency === "USD"
-      ? `${value.toFixed(2)} $`
-      : `${value.toLocaleString("en-US", { maximumFractionDigits: 0 })} LBP`;
-  };
-
   const getPrice = (test: labTest) =>
-    formatPrice(currency, invoiceTestPrice(invoiceData, test));
+    formatMoney(invoiceTestPrice(invoiceData, test), currency);
 
   const getPanelPrice = (panel: labPanel) =>
-    formatPrice(
-      currency,
-      invoicePanelPrice(invoiceData, panel),
-    );
+    formatMoney(invoicePanelPrice(invoiceData, panel), currency);
 
   return (
     <View>
@@ -131,9 +122,7 @@ const TestsTableInvoice = ({
                 { textAlign: "right", fontWeight: "9000" },
               ]}
             >
-              {currency === "USD"
-                ? `${total_price.toFixed(2)} $`
-                : `${total_price.toLocaleString("en-US", { maximumFractionDigits: 0 })} LBP`}
+              {formatMoney(total_price, currency)}
             </Text>
           </View>
         </View>

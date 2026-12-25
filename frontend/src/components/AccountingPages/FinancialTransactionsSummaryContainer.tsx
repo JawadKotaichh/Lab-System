@@ -2,6 +2,7 @@ import { getApiErrorMessage } from "../../api";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import ShowWithSignature from "../ShowWithSignature";
+import WithSignatureImages from "../WithSignatureImages";
 import FinancialTransactionsSummaryList from "./FinancialTransactionsSummaryList";
 import { getFinancialTransactionsSummary } from "../utils";
 import LoadingPage from "../LoadingPage/LoadingPage";
@@ -209,15 +210,17 @@ export default function FinancialTransactionsSummaryContainer() {
       )}
 
       {!showSignatureOption && (
-        <FinancialTransactionsSummaryList
-          category={derived.displayCategory}
-          type={type}
-          currency={derived.displayCurrency}
-          end_date={endDate}
-          start_date={startDate}
-          summaryData={derived.list}
-          showSignature={showSignature}
-        />
+        <WithSignatureImages show={showSignature}>
+          <FinancialTransactionsSummaryList
+            category={derived.displayCategory}
+            type={type}
+            currency={derived.displayCurrency}
+            end_date={endDate}
+            start_date={startDate}
+            summaryData={derived.list}
+            showSignature={showSignature}
+          />
+        </WithSignatureImages>
       )}
     </div>
   );

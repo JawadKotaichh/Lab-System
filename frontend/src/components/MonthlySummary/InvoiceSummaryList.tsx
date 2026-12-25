@@ -8,11 +8,11 @@ import {
   Text,
   PDFViewer,
 } from "@react-pdf/renderer";
-import type { fetchedInvoiceData } from "../types";
+import type { InvoiceTotalRow } from "../types";
 import InvoiceSummaryTable from "./InvoiceSummaryTable";
 import { styles } from "./InvoiceSummaryStyle";
 export interface SummaryInvoice {
-  summaryData: fetchedInvoiceData[];
+  summaryData: InvoiceTotalRow[];
   currency: string;
   showSignature: boolean;
   start_date: Date;
@@ -37,7 +37,7 @@ const InvoiceSummaryPDF: React.FC<SummaryInvoice> = ({
             <View style={styles.patientInfoPair}>
               <Text style={styles.patientLabel}>Insurance Company:</Text>
               <Text style={styles.patientValue}>
-                {summaryData[0].patient.insurance_company_name}
+                {summaryData[0].insurance_company_name}
               </Text>
             </View>
           </View>

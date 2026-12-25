@@ -1,3 +1,4 @@
+from asyncio import gather
 from fastapi import Cookie, Depends, HTTPException, Request
 from beanie import PydanticObjectId
 from jose import jwt, JWTError
@@ -46,15 +47,25 @@ async def get_current_principal(access_token: str | None = Cookie(default=None))
             raise HTTPException(status_code=401, detail="Invalid token")
         subject_id = payload["sub"]
         role = payload["role"]
-        if role not in {"admin", "patient"} or not PydanticObjectId.is_valid(
-            subject_id
+        session_id = payload["sid"]
+        if (
+            role not in {"admin", "patient"}
+            or not PydanticObjectId.is_valid(subject_id)
+            or not PydanticObjectId.is_valid(session_id)
         ):
             raise HTTPException(status_code=401, detail="Invalid token")
     except (JWTError, KeyError):
         raise HTTPException(status_code=401, detail="Invalid/expired token")
 
-    if not await can_sign_in(PydanticObjectId(subject_id), role):
+    # A logout or password reset ends the session, so the token stops working at once.
+    active, session = await gather(
+        can_sign_in(PydanticObjectId(subject_id), role),
+        DBSession.get(PydanticObjectId(session_id)),
+    )
+    if not active:
         raise HTTPException(status_code=401, detail="Account is not active")
+    if session is None or session.revoked:
+        raise HTTPException(status_code=401, detail="Session ended")
     return {"id": str(subject_id), "role": role}
 
 

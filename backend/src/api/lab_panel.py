@@ -5,6 +5,7 @@ from ..models import lab_test_type as DBLab_test_type
 from ..models import lab_panel as DBLab_panel
 from ..models import lab_panel_entry as DBLab_panel_entry
 from ..models import lab_test_category as DBLab_test_category
+from ..models import lab_test_result as DBLab_test_result
 from ..schemas.schema_Lab_Panel import (
     Lab_Panel,
     LabPanelEntryResponse,
@@ -21,6 +22,7 @@ from fastapi_pagination import Page
 from fastapi_pagination.ext.beanie import apaginate
 from math import ceil
 from .deps import require_admin
+from ..search import contains
 from typing import Any, Dict, List
 
 router = APIRouter(
@@ -31,14 +33,12 @@ router = APIRouter(
 
 
 async def validate_lab_test_type_ids(test_type_ids: List[PydanticObjectId]) -> None:
-    for test_type_id in test_type_ids:
-        if not PydanticObjectId.is_valid(str(test_type_id)):
-            raise HTTPException(400, "Invalid lab_test_type ID")
-        db_lab_test_type = await DBLab_test_type.find_one(
-            DBLab_test_type.id == PydanticObjectId(str(test_type_id))
-        )
-        if db_lab_test_type is None:
-            raise HTTPException(400, "Invalid lab_test_type ID")
+    if not all(PydanticObjectId.is_valid(str(test_type_id)) for test_type_id in test_type_ids):
+        raise HTTPException(400, "Invalid lab_test_type ID")
+    # A panel may list the same test twice, so count each test once.
+    unique_ids = {PydanticObjectId(str(test_type_id)) for test_type_id in test_type_ids}
+    if unique_ids and await DBLab_test_type.find({"_id": {"$in": list(unique_ids)}}).count() != len(unique_ids):
+        raise HTTPException(400, "Invalid lab_test_type ID")
 
 
 async def validate_lab_panel_category_id(category_id: str) -> PydanticObjectId:
@@ -87,7 +87,7 @@ async def get_Lab_panel_with_page_size(
     offset = (page_number - 1) * page_size
     mongo_filter = {}
     if panel_name:
-        mongo_filter["panel_name"] = {"$regex": panel_name, "$options": "i"}
+        mongo_filter["panel_name"] = contains(panel_name)
 
     if lab_panel_category_id:
         if not PydanticObjectId.is_valid(lab_panel_category_id):
@@ -338,5 +338,7 @@ async def delete_lab_panel(lab_panel_id: str):
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Lab_panel not found",
         )
+    if await DBLab_test_result.find_one(DBLab_test_result.lab_panel_id == lab_panel_to_be_deleted.id):
+        raise HTTPException(409, "This lab panel is used in visits, so it cannot be deleted")
     await lab_panel_to_be_deleted.delete()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

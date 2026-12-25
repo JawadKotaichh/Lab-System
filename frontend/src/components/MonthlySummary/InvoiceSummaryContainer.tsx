@@ -2,12 +2,12 @@ import { getApiErrorMessage } from "../../api";
 import { useEffect, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import ShowWithSignature from "../ShowWithSignature";
+import WithSignatureImages from "../WithSignatureImages";
 import InvoiceSummaryList from "./InvoiceSummaryList";
 import { getMonthlyInvoiceSummary } from "../utils";
 import type { MonthlyInvoiceSummary } from "../types";
 import LoadingPage from "../LoadingPage/LoadingPage";
-import { invoiceNet } from "../Invoice/invoicePricing";
-import { displayMoneyUnits } from "../Invoice/amountToWords";
+import { displayMoneyUnits } from "../Invoice/invoicePricing";
 
 export default function InvoiceSummaryContainer() {
   const { search } = useLocation();
@@ -67,8 +67,7 @@ function InvoiceSummaryReport({ insurerId, startDate, endDate }: {
   }
 
   const billableInvoices = report.invoices.filter(invoice =>
-    displayMoneyUnits(invoiceNet(invoice.invoice_data), invoice.currency) !== 0 ||
-    Boolean(invoice.invoice_data.adjustment_minor)
+    displayMoneyUnits(invoice.total, invoice.currency) !== 0 || invoice.has_adjustment
   );
   const currencies = [...new Set(billableInvoices.map(invoice => invoice.currency))];
   const currency = selectedCurrency || currencies[0];
@@ -96,13 +95,15 @@ function InvoiceSummaryReport({ insurerId, startDate, endDate }: {
             />
           ) : (
             <div style={{ width: "100%", height: "800px" }}>
-              <InvoiceSummaryList
-                currency={currency}
-                start_date={new Date(startDate)}
-                end_date={new Date(endDate)}
-                summaryData={rows}
-                showSignature={showSignature}
-              />
+              <WithSignatureImages show={showSignature}>
+                <InvoiceSummaryList
+                  currency={currency}
+                  start_date={new Date(startDate)}
+                  end_date={new Date(endDate)}
+                  summaryData={rows}
+                  showSignature={showSignature}
+                />
+              </WithSignatureImages>
             </div>
           )}
         </>

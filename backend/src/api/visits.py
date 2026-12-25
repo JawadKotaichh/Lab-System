@@ -5,18 +5,13 @@ from ..models import Visit as DBVisit
 from ..models import Patient as DBPatient
 from ..models import Financial_transaction as DBFinancial_transaction
 from ..models import lab_test_result as DBLab_test_result
-from ..schemas.schema_Lab_Test_Type import Lab_test_type
-from ..models import lab_test_category as DBLab_test_category
-from ..schemas.schema_Lab_Test_Result import Lab_test_result
 from ..models import lab_panel as DBLab_panel
 from ..models import Invoice as DBInvoice
-from ..schemas.schema_Lab_Panel import Lab_Panel
 from ..schemas.schema_Visit import (
     PaginatedVisitDataList,
     Visit,
     update_visit_model,
     VisitData,
-    visitInvoice,
 )
 from collections import defaultdict
 from beanie import PydanticObjectId, SortDirection
@@ -31,7 +26,14 @@ from ..models import lab_test_type as DBLab_test_type
 from ..models import insurance_company as DBInsurance_company
 from ..schemas.financial_types import round_money
 from ..schemas.financial_types import Money
-from .Invoice import _invoice_from_results, invoice_subtotal, saved_invoice_prices
+from .Invoice import (
+    _invoice_from_results,
+    empty_invoice,
+    get_or_create_invoice,
+    invoice_subtotal,
+    saved_invoice_prices,
+)
+from ..search import contains
 from pydantic import BaseModel, Field
 from asyncio import gather
 
@@ -55,141 +57,24 @@ async def _find_by_ids(model, ids, projection=None):
     return await query.to_list()
 
 
+async def _visits_of_insurers(insurer_ids: list[PydanticObjectId]) -> list[dict]:
+    """Matches the insurer the table shows: the billed one, or the patient's before billing."""
+    insurers = [*insurer_ids, *map(str, insurer_ids)]
+    invoices = DBInvoice.get_motor_collection()
+    patient_ids = await DBPatient.get_motor_collection().distinct(
+        "_id", {"insurance_company_id": {"$in": insurers}}
+    )
+    their_visits = await DBVisit.get_motor_collection().distinct("_id", {"patient_id": {"$in": patient_ids}})
+    billed, billed_elsewhere = await gather(
+        invoices.distinct("visit_id", {"billing_rate": {"$ne": None}, "insurance_company_id": {"$in": insurers}}),
+        invoices.distinct("visit_id", {"billing_rate": {"$ne": None}, "insurance_company_id": {"$nin": insurers},
+                                       "visit_id": {"$in": their_visits}}),
+    )
+    return [{"_id": {"$in": billed}},
+            {"patient_id": {"$in": patient_ids}, "_id": {"$nin": billed_elsewhere}}]
+
+
 router = APIRouter(prefix="/visits", tags=["visits"])
-
-
-@router.get(
-    "/{visit_id}/invoice",
-    response_model=visitInvoice,
-    dependencies=[Depends(require_admin)],
-)
-async def get_invoice(visit_id: str):
-    if not PydanticObjectId.is_valid(visit_id):
-        raise HTTPException(status_code=400, detail="Invalid Visit ID")
-    db_visit = await DBVisit.get(PydanticObjectId(visit_id))
-    if not db_visit:
-        raise HTTPException(status_code=400, detail=f"Visit Id:{visit_id} not found!")
-    db_invoice = await DBInvoice.find_one(
-        DBInvoice.visit_id == PydanticObjectId(visit_id)
-    )
-    if not db_invoice:
-        raise HTTPException(
-            status_code=400, detail=f"Invoice with visit id:{visit_id} not found!"
-        )
-
-    db_patient = await DBPatient.find_one(DBPatient.id == db_visit.patient_id)
-    if not db_patient:
-        raise HTTPException(
-            status_code=400, detail=f"Patient Id:{db_visit.patient_id} not found!"
-        )
-    db_list_of_lab_tests = DBLab_test_result.find(
-        DBLab_test_result.visit_id == PydanticObjectId(visit_id)
-    )
-    if not db_list_of_lab_tests:
-        raise HTTPException(
-            status_code=400, detail=f"No test found for visit: {visit_id}!"
-        )
-
-    db_patient = await DBPatient.find_one(DBPatient.id == db_visit.patient_id)
-    if not db_patient:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Patient of ID: {db_visit.patient_id} not found!",
-        )
-
-    db_insurance_company = await DBInsurance_company.find_one(
-        DBInsurance_company.id == db_patient.insurance_company_id
-    )
-    if not db_insurance_company:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Insurance Company of ID: {db_patient.insurance_company_id} not found!",
-        )
-    patient_insurance_company_rate = db_insurance_company.rate
-    currentPatient = Patient(
-        insurance_company_name=db_insurance_company.insurance_company_name,
-        DOB=db_patient.DOB,
-        patient_id=str(db_patient.id),
-        name=db_patient.name,
-        gender=db_patient.gender,
-        phone_number=db_patient.phone_number,
-        insurance_company_id=str(db_patient.insurance_company_id),
-    )
-    visit_date = db_visit.visit_date
-
-    listOfTests: List[Lab_test_type] = []
-    listOfPanels: List[Lab_Panel] = []
-    list_of_individual_test_results: List[Lab_test_result] = []
-    panel_to_list_of_tests: Dict[str, List[Lab_test_result]] = defaultdict(list)
-
-    async for lab_result in db_list_of_lab_tests:
-        db_lab_test_type = await DBLab_test_type.find_one(
-            DBLab_test_type.id == lab_result.lab_test_type_id
-        )
-        if not db_lab_test_type:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Lab test type: {lab_result.lab_test_type_id} not found!",
-            )
-        category = await DBLab_test_category.find_one(
-            DBLab_test_category.id == db_lab_test_type.lab_test_category_id
-        )
-        if not category:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Lab test category: {db_lab_test_type.lab_test_category_id} not found!",
-            )
-        if lab_result.lab_panel_id:
-            panel_to_list_of_tests[lab_result.lab_panel_id].append(lab_result)
-        else:
-            list_of_individual_test_results.append(lab_result)
-            currentLabTest = Lab_test_type(
-                name=db_lab_test_type.name,
-                lab_test_id=str(db_lab_test_type.id),
-                lab_test_category_name=category.lab_test_category_name,
-                nssf_id=db_lab_test_type.nssf_id,
-                lab_test_category_id=str(db_lab_test_type.lab_test_category_id),
-                unit=db_lab_test_type.unit,
-                price=db_lab_test_type.price,
-                normal_value_list=db_lab_test_type.normal_value_list,
-            )
-            listOfTests.append(currentLabTest)
-
-    totalPrice = 0
-
-    for individual_test in list_of_individual_test_results:
-        lab_test = await DBLab_test_type.get(
-            PydanticObjectId(individual_test.lab_test_type_id)
-        )
-        if lab_test:
-            totalPrice += lab_test.price
-
-    for panel_id in panel_to_list_of_tests:
-        db_lab_panel = await DBLab_panel.find_one(DBLab_panel.id == panel_id)
-        if not db_lab_panel:
-            raise HTTPException(
-                status_code=400, detail=f"Invalid lab panel id: {panel_id}"
-            )
-        lab_panel = Lab_Panel(
-            nssf_id=db_lab_panel.nssf_id,
-            panel_name=db_lab_panel.panel_name,
-            list_of_test_type_ids=db_lab_panel.list_of_test_type_ids,
-            lab_panel_price=db_lab_panel.lab_panel_price,
-            lab_panel_category_id=str(db_lab_panel.lab_panel_category_id),
-        )
-        listOfPanels.append(lab_panel)
-        totalPrice += db_lab_panel.lab_panel_price
-
-    output = visitInvoice(
-        listOfTests=listOfTests,
-        listOfPanels=listOfPanels,
-        patient=currentPatient,
-        totalPrice=totalPrice,
-        visit_date=visit_date,
-        patient_insurance_company_rate=patient_insurance_company_rate,
-        invoice_number=db_invoice.invoice_number,
-    )
-    return output
 
 
 @router.get("/page/{page_size}/{page_number}", response_model=PaginatedVisitDataList)
@@ -212,9 +97,12 @@ async def get_visits_with_page_size(
         None, description="Filter by insurance company name substring"
     ),
     patient_id: Optional[str] = Query(None, description="Filter by patient_id"),
+    sort_by: Optional[str] = Query(None, description="Only visit_date can be sorted"),
+    descending: bool = Query(True),
     principal: dict = Depends(get_current_principal),
 ):
     offset = (page_number - 1) * page_size
+    newest_first = descending or sort_by != "visit_date"
     mongo_filter_visits: Dict[str, Any] = {}
     mongo_filter_patients: Dict[str, Any] = {}
 
@@ -234,16 +122,11 @@ async def get_visits_with_page_size(
             mongo_filter_visits["posted"] = True
     else:
         if patient_name:
-            mongo_filter_patients["name"] = {"$regex": patient_name, "$options": "i"}
+            mongo_filter_patients["name"] = contains(patient_name)
         if insurance_company_name:
             ins_coll = DBInsurance_company.get_motor_collection()
             ins_cursor = ins_coll.find(
-                {
-                    "insurance_company_name": {
-                        "$regex": insurance_company_name,
-                        "$options": "i",
-                    }
-                },
+                {"insurance_company_name": contains(insurance_company_name)},
                 {"_id": 1},
             )
             matching_cos = await ins_cursor.to_list(length=None)
@@ -252,12 +135,9 @@ async def get_visits_with_page_size(
                     visitsData=[], total_pages=0, TotalNumberOfVisits=0
                 )
             co_ids = [doc["_id"] for doc in matching_cos]
-            mongo_filter_patients["insurance_company_id"] = {"$in": co_ids}
+            mongo_filter_visits["$or"] = await _visits_of_insurers(co_ids)
         if patient_phone_number:
-            mongo_filter_patients["phone_number"] = {
-                "$regex": patient_phone_number,
-                "$options": "i",
-            }
+            mongo_filter_patients["phone_number"] = contains(patient_phone_number)
         if mongo_filter_patients:
             pat_coll = DBPatient.get_motor_collection()
             pat_cursor = pat_coll.find(mongo_filter_patients, {"_id": 1})
@@ -304,7 +184,7 @@ async def get_visits_with_page_size(
     total_number_of_visits, page_visits = await gather(
         DBVisit.find(mongo_filter_visits).count(),
         DBVisit.find(mongo_filter_visits)
-        .sort([("visit_date", SortDirection.DESCENDING)])
+        .sort([("visit_date", SortDirection.DESCENDING if newest_first else SortDirection.ASCENDING)])
         .skip(offset).limit(page_size).to_list(),
     )
     if not page_visits:
@@ -328,7 +208,7 @@ async def get_visits_with_page_size(
                 "lab_panel_id": {"$ifNull": ["$lab_panel_id", None]},
             },
             "total": {"$sum": 1},
-            "completed": {"$sum": {"$cond": [{"$ne": ["$result", ""]}, 1, 0]}},
+            "completed": {"$sum": {"$cond": [{"$ne": [{"$trim": {"input": "$result"}}, ""]}, 1, 0]}},
         }},
     ]
     patients, result_groups, invoices = await gather(
@@ -387,7 +267,8 @@ async def get_visits_with_page_size(
         visit_result_groups = groups_by_visit_id.get(visit_id, [])
         db_invoice = invoices_by_visit_id.get(visit_id)
         if not db_invoice:
-            raise HTTPException(404, f"Invoice with visit id: {visit_id} not found")
+            # Its saving was cut short. Opening the visit makes the missing invoice.
+            db_invoice = empty_invoice(db_visit, db_patient, invoice_number=0)
         saved_tests, saved_panels = saved_invoice_prices(db_invoice)
         tests, panels = {}, {}
         total_tests_results = 0
@@ -445,9 +326,7 @@ async def get_visits_with_page_size(
                 visit_date=db_visit.visit_date,
                 completed_tests_results=completed_tests_results,
                 total_tests_results=total_tests_results,
-                insurance_company_name=insurance_companies_by_id.get(
-                    db_patient.insurance_company_id, insurance_company
-                ).insurance_company_name,
+                insurance_company_name=insurance_company.insurance_company_name,
                 currency=db_invoice.billing_currency or insurance_company.currency,
                 total_paid=db_invoice.total_paid,
             )
@@ -539,39 +418,29 @@ async def create_visit(patient_id: PydanticObjectId, data: Visit):
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Patient not found",
         )
-    db_visit = DBVisit(
-        posted=data.posted,
-        patient_id=PydanticObjectId(data.patient_id),
-        visit_date=data.visit_date,
-        report_date=data.report_date,
-    )
-    new_visit = await db_visit.insert()
-    if not new_visit:
-        raise HTTPException(status_code=404, detail="Visit was not created")
-
-    db_insurance_company = await DBInsurance_company.find_one(
-        DBInsurance_company.id == PydanticObjectId(patient.insurance_company_id)
-    )
+    db_insurance_company = await DBInsurance_company.get(patient.insurance_company_id)
     if not db_insurance_company:
         raise HTTPException(
             status_code=400,
             detail=f"Insurance Company of ID: {patient.insurance_company_id} not found!",
         )
-    db_financial_transacion = DBFinancial_transaction(
-        type="Income",
-        currency=db_insurance_company.currency,
-        date=db_visit.visit_date,
-        amount=0,
-        description=f"Paid by: {patient.name}",
-        category="Visit By System",
-        visit_id=new_visit.id,
+    db_visit = DBVisit(
+        id=PydanticObjectId(),
+        posted=data.posted,
+        patient_id=patient.id,
+        visit_date=data.visit_date,
+        report_date=data.report_date,
     )
-    new_financial_transaction = await db_financial_transacion.insert()
-    if not new_financial_transaction:
-        raise HTTPException(
-            status_code=404, detail="Financial Transation was not created"
-        )
-    return new_visit
+    try:
+        # The visit goes first: if the server stops here, opening the visit makes the rest.
+        await db_visit.insert()
+        await get_or_create_invoice(db_visit)
+        return db_visit
+    except Exception:
+        await DBVisit.find(DBVisit.id == db_visit.id).delete()
+        await DBInvoice.find(DBInvoice.visit_id == db_visit.id).delete()
+        await DBFinancial_transaction.find(DBFinancial_transaction.visit_id == db_visit.id).delete()
+        raise
 
 
 @router.get(
@@ -613,7 +482,7 @@ async def get_visit(visit_id: PydanticObjectId):
         )
         if lab_test is not None:
             total_price += lab_test.price
-        if test_result.result != "":
+        if test_result.result.strip():
             completed_tests_results += 1
     db_invoice = await DBInvoice.find_one(DBInvoice.visit_id == db_visit.id)
     if not db_invoice:
@@ -622,7 +491,7 @@ async def get_visit(visit_id: PydanticObjectId):
             detail=f"Invoice with visit id: {db_visit.id} not found",
         )
     invoice_data = await _invoice_from_results(
-        str(visit_id), db_visit, db_invoice, preserve_snapshot=True,
+        str(visit_id), db_visit, db_invoice,
         orders=all_lab_test_results, db_patient=db_patient,
     )
     priced_invoice = invoice_data.invoice_data

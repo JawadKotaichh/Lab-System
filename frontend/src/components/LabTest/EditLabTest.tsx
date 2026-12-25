@@ -1,6 +1,7 @@
 import ActionButton from "../ActionButton";
 import { Plus as AddActionIcon, Trash2 as RemoveActionIcon } from "lucide-react";
 import SaveButton from "../SaveButton";
+import { useSaving } from "../../hooks/useSaving";
 import { useFormValidation, ValidationSummary, FieldError, required, numberError } from "../FormValidation";
 import { useEffect, useState } from "react";
 import api, { getApiErrorMessage } from "../../api";
@@ -50,6 +51,7 @@ import {
 import createEmptyNormalValues from "./createEmptyNV";
 import GenderNVEditor from "./GenderNVEditor";
 import FractionInput from "./FractionInput";
+import normalValueError from "./normalValueError";
 import LoadingPage from "../LoadingPage/LoadingPage";
 
 interface EditLabTestProps {
@@ -190,7 +192,12 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
     { name: "lab_test_category_id", label: "Category", error: required(data.lab_test_category_id, "Category") },
     { name: "name", label: "Test name", error: required(data.name, "Test name") },
     { name: "price", label: "L", error: numberError(data.price, "L") },
+    ...(data.normal_value_list as NV[]).map((nv, idx) => {
+      const label = `Normal value ${idx + 1}`;
+      return { name: `normal-value-${idx}`, label, error: normalValueError(nv, label) };
+    }),
   ]);
+  const { saving, run } = useSaving();
   const handleSave = async () => {
     if (!validation.validate()) { setState(""); return; }
     setState("");
@@ -311,6 +318,8 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
             return (
               <div
                 key={idx}
+                id={validation.id(`normal-value-${idx}`)}
+                tabIndex={-1}
                 className="rounded-sm border p-3 sm:p-5 shadow-lg shadow-blue-200 space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
@@ -453,13 +462,14 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
                     </fieldset>
                   </div>
                 )}
+                <FieldError validation={validation} name={`normal-value-${idx}`} />
               </div>
             );
           })}
         </div>
       </div>
 
-      <SaveButton className="mt-5" onClick={() => void handleSave()}>Save</SaveButton>
+      <SaveButton saving={saving} className="mt-5" onClick={() => void run(handleSave)}>Save</SaveButton>
       {state && <p role="alert" className={stateStyle}>{state}</p>}
     </div>
   );

@@ -134,6 +134,7 @@ const App: React.FC = () => {
   });
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileError, setProfileError] = useState("");
+  const [logoutError, setLogoutError] = useState("");
   // The username shows only when there is no name to show, so it never flashes first.
   const displayName = profile ? profile.name || profile.username || "" : profileError ? user?.username ?? "" : "";
   const isAdmin = user?.role === "admin";
@@ -141,6 +142,7 @@ const App: React.FC = () => {
   useEffect(() => {
     setIsMobileMenuOpen(false);
     setIsMenuOpen(false);
+    setLogoutError("");
   }, [location.key, user?.user_id]);
 
   useEffect(() => {
@@ -219,15 +221,17 @@ const App: React.FC = () => {
   };
 
   const handleLogout = async () => {
+    setLogoutError("");
     try {
       await logoutUser();
     } catch (error) {
-      console.error("Logout error:", error);
-    } finally {
-      localStorage.removeItem("auth_user");
-      setUser(null);
-      navigate("/login", { replace: true });
+      // The server still has this sign-in, so do not look signed out.
+      setLogoutError(getApiErrorMessage(error, "You are still signed in. Could not log out"));
+      return;
     }
+    localStorage.removeItem("auth_user");
+    setUser(null);
+    navigate("/login", { replace: true });
   };
 
   return (
@@ -310,6 +314,9 @@ const App: React.FC = () => {
             </div>
           </div>
         </nav>
+      )}
+      {user && logoutError && (
+        <p role="alert" className="border-b border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">{logoutError}</p>
       )}
       <main>
         <Routes>

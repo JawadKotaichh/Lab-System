@@ -6,9 +6,11 @@ from ..models import lab_test_type as DBLab_test_type
 from ..models import lab_test_type_entry as DBLab_test_type_entry
 from ..models import lab_test_category as DBlab_test_category
 from ..models import lab_panel as DBLab_panel
+from ..models import lab_test_result as DBLab_test_result
 from ..schemas.schema_Lab_Test_Type import (
     Lab_test_type,
     Lab_test_type_entry,
+    create_Lab_test_type_model,
     update_Lab_test_type_model,
 )
 from fastapi.responses import Response
@@ -18,6 +20,8 @@ from math import ceil
 from typing import Any, Dict, List
 from ..models import Result_suggestions as DBResult_suggestions
 from .deps import require_admin
+from ..search import contains, equals_number
+from ..sorting import sorted_page
 
 
 router = APIRouter(
@@ -25,6 +29,15 @@ router = APIRouter(
     tags=["lab_test_type"],
     dependencies=[Depends(require_admin)],
 )
+
+
+SORT_FIELDS = {
+    "name": "name",
+    "nssf_id": "nssf_id",
+    "unit": "unit",
+    "price": "price",
+    "lab_test_category_name": "lab_test_category_id",
+}
 
 
 async def validate_lab_test_category_id(category_id: str) -> PydanticObjectId:
@@ -44,11 +57,13 @@ async def get_Lab_test_type_with_page_size(
     page_number: int = Path(..., ge=1),
     page_size: int = Path(..., ge=1, le=100),
     name: str | None = Query(None),
-    price: int | None = Query(None),
+    price: float | None = Query(None),
     unit: str | None = Query(None),
     nssf_id: int | None = Query(None),
     lab_test_category_name: str | None = Query(None),
     lab_test_category_id: str | None = Query(None),
+    sort_by: str | None = Query(None),
+    descending: bool = Query(False),
 ):
     offset = (page_number - 1) * page_size
     mongo_filter: dict[str, Any] = {}
@@ -56,16 +71,8 @@ async def get_Lab_test_type_with_page_size(
         mongo_filter["name"] = {"$regex": re.escape(name), "$options": "i"}
     if unit:
         mongo_filter["unit"] = {"$regex": re.escape(unit), "$options": "i"}
-    if price:
-        expr = {
-            "$expr": {
-                "$regexMatch": {
-                    "input": {"$toString": "$price"},
-                    "regex": str(price),
-                }
-            }
-        }
-        mongo_filter = {"$and": [mongo_filter, expr]}
+    if price is not None:
+        mongo_filter["price"] = equals_number(price)
     if nssf_id:
         expr = {
             "$expr": {
@@ -88,10 +95,7 @@ async def get_Lab_test_type_with_page_size(
         }
     elif lab_test_category_name:
         category_filter = {
-            "lab_test_category_name": {
-                "$regex": lab_test_category_name,
-                "$options": "i",
-            }
+            "lab_test_category_name": contains(lab_test_category_name)
         }
         category_ids: list[PydanticObjectId] = []
         async for category in DBlab_test_category.find(category_filter):
@@ -102,8 +106,17 @@ async def get_Lab_test_type_with_page_size(
         mongo_filter["lab_test_category_id"] = {"$in": id_candidates}
 
     total_number_of_lab_test_type = await DBLab_test_type.find(mongo_filter).count()
-    cursor = DBLab_test_type.find(mongo_filter).skip(offset).limit(page_size)
-    lab_tests = await expand_tests(await cursor.to_list(), DBlab_test_category)
+    category_names = None
+    if sort_by == "lab_test_category_name":
+        category_names = {
+            str(category.id): category.lab_test_category_name
+            for category in await DBlab_test_category.find_all().to_list()
+        }
+    page_tests = await sorted_page(
+        DBLab_test_type, mongo_filter, SORT_FIELDS.get(sort_by), descending,
+        offset, page_size, category_names,
+    )
+    lab_tests = await expand_tests(page_tests, DBlab_test_category)
 
     total_pages = ceil(total_number_of_lab_test_type / page_size)
     result = {
@@ -159,7 +172,7 @@ async def getLabTestType(lab_test_type_id: str):
     status_code=status.HTTP_201_CREATED,
     summary="Create a new lab test type",
 )
-async def create_lab_test_type(data: Lab_test_type_entry):
+async def create_lab_test_type(data: create_Lab_test_type_model):
     category_oid = await validate_lab_test_category_id(data.lab_test_category_id)
     db_Lab_test_type = DBLab_test_type_entry(
         nssf_id=data.nssf_id,
@@ -235,6 +248,9 @@ async def delete_lab_test_type(lab_test_type_id: str):
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Lab_test_type not found",
         )
+    # A visit reads the name, unit and normal values from here, so it cannot open without them.
+    if await DBLab_test_result.find_one(DBLab_test_result.lab_test_type_id == oid):
+        raise HTTPException(409, "This lab test is used in visits, so it cannot be deleted")
     await DBResult_suggestions.find(
         DBResult_suggestions.lab_test_type_id == lab_test_type_id
     ).delete()

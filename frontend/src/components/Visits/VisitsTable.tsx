@@ -11,11 +11,11 @@ import { getVisitsColumns } from "../tableData";
 import {
   getCoreRowModel,
   getPaginationRowModel,
-  getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
 import GenericTable from "../react-table/GeneralTable";
-import { usePersistedTableState } from "../../hooks/usePersistedTableState";
+import { buildDateRangeFilters } from "../../hooks/useLabTestCategoryOptions";
+import { sortParams, usePersistedTableState } from "../../hooks/usePersistedTableState";
 
 const VisitsTable: React.FC = () => {
   const [data, setData] = useState<visitData[]>([]);
@@ -48,12 +48,15 @@ const VisitsTable: React.FC = () => {
   const handleSetPageSize = (size: number) => {
     setPagination((old) => ({ ...old, pageSize: size, pageIndex: 0 }));
   };
+  const handlePostedChange = useCallback((visitId: string, posted: boolean) =>
+    setData((visits) => visits.map((visit) => visit.visit_id === visitId ? { ...visit, posted } : visit)), []);
   const visitsCols = useMemo(() => getVisitsColumns(
     navigate,
     showFilters,
     toggleFilter,
-    setError
-  ), [navigate, showFilters, toggleFilter, setError]);
+    setError,
+    handlePostedChange
+  ), [navigate, showFilters, toggleFilter, setError, handlePostedChange]);
   const table = useReactTable({
     data,
     columns: visitsCols,
@@ -61,12 +64,12 @@ const VisitsTable: React.FC = () => {
     state: { pagination, columnFilters, sorting },
     manualPagination: true,
     manualFiltering: true,
-    manualSorting: false,
+    manualSorting: true,
+    enableMultiSort: false,
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
     onColumnFiltersChange: setColumnFilters,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
   });
   // const [visibleVisits] = useState<[]>([]);
@@ -80,17 +83,11 @@ const VisitsTable: React.FC = () => {
       setLoading(true);
       setError("");
       try {
-        const filters = columnFilters.reduce<Record<string, string>>(
-          (acc, f) => {
-            acc[f.id] = String(f.value);
-            return acc;
-          },
-          {}
-        );
+        const filters = buildDateRangeFilters(columnFilters);
         const res = await fetchVisitsPaginated(
           pagination.pageIndex + 1,
           pagination.pageSize,
-          filters,
+          { ...filters, ...sortParams(sorting) },
           controller.signal
         );
         if (controller.signal.aborted) return;
@@ -106,7 +103,7 @@ const VisitsTable: React.FC = () => {
 
     void loadPage();
     return () => controller.abort();
-  }, [pagination.pageIndex, pagination.pageSize, columnFilters, refreshKey]);
+  }, [pagination.pageIndex, pagination.pageSize, columnFilters, sorting, refreshKey]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

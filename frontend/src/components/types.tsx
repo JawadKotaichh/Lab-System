@@ -108,13 +108,6 @@ export type patientPanelResult = {
   list_of_test_results: patientTestResult[];
 };
 
-export type paginatedMixedVisitResults = {
-  visit_id: string;
-  list_of_standalone_test_results: patientTestResult[];
-  list_of_panel_results: patientPanelResult[];
-  TotalNumberOfLabTestResults: number;
-  total_pages: number;
-};
 export type resultListData = {
   visit_date: string;
   report_date: string;
@@ -164,8 +157,16 @@ export type fetchedInvoiceData = {
   invoice_data: InvoiceData;
   currency: string;
 };
+export type InvoiceTotalRow = {
+  visit_date: string;
+  patient_name: string;
+  insurance_company_name: string;
+  total: number;
+  currency: string;
+  has_adjustment: boolean;
+};
 export type MonthlyInvoiceSummary = {
-  invoices: fetchedInvoiceData[];
+  invoices: InvoiceTotalRow[];
   unavailable_invoice_numbers: number[];
 };
 export type VisitEditorData = {
@@ -498,10 +499,6 @@ export type LoginResponse = {
   user_id?: string;
   username?: string;
   role: string;
-};
-export type fetchUserResponse = {
-  user_id: string;
-  username: string;
 };
 
 export type Role = "admin" | "patient";

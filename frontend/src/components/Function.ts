@@ -2,9 +2,8 @@ import { type NavigateFunction } from "react-router-dom";
 import api, { getApiErrorMessage } from "../api";
 import { FinancialTransactionsApiURL, InsuranceApiURL, labTestApiURL, labTestCategoryApiURL, labTestCategoryCreatePageURL, labTestCreatePageURL, PatientsApiURL, visitsApiURL } from "./data";
 import type { Dispatch, SetStateAction } from "react"
-import { create_invoice, createVisit, fetchLabTestResultsAndPanelsPaginated, rebuildInvoice, resetPassword } from "./utils";
-import type {  labPanelsWithIdsList, labTest, patientInfo, patientPanelResult, patientTestResult, updateInvoiceData } from "./types";
-import type { PaginationState } from "@tanstack/react-table";
+import { create_invoice, createVisit, resetPassword } from "./utils";
+import type { patientInfo } from "./types";
 
 interface deleteElement {
     elementID:string;
@@ -97,10 +96,8 @@ const handleDeleteLabTest = async ({elementID,setError}:deleteElement) => {
         posted: post,
       });
     } catch (err: unknown) {
-      console.error(err);
-      if (err instanceof Error) {
-        setError(getApiErrorMessage(err, "Could not complete the request"));
-      }
+      setError(getApiErrorMessage(err, post ? "Could not post this visit" : "Could not unpost this visit"));
+      throw err;
     }
   };
 const handleCreateLabTest = (navigate: NavigateFunction) => {
@@ -129,7 +126,8 @@ const handleNewVisit = async (insurance_company_name:string,patient: patientInfo
     try {
       const resp = await createVisit(patient.patient_id);
       const newVisit = resp.data;
-      await create_invoice(newVisit._id,patient);
+      // The server makes the invoice with the visit. Only an older server still needs this request.
+      await create_invoice(newVisit._id,patient).catch(() => undefined);
       navigate(`/visits/${newVisit._id}`, {
         state: {
           patientData: {
@@ -156,155 +154,11 @@ const handleNewVisit = async (insurance_company_name:string,patient: patientInfo
       }
     }
   };
-  const handleNewAccount = async(patient:patientInfo,navigate:NavigateFunction,setError:Dispatch<SetStateAction<string>>)=>{
-    try{ 
-    navigate(`/login/${patient.patient_id}`, {
-        state: {
-          patientData: {
-            ...patient,
-          },
-        },
-      });
-    }catch (err: unknown) {
-      console.error(err);
-      if (err instanceof Error) {
-        setError(getApiErrorMessage(err, "Could not complete the request"));
-      }
-    }
-  };
 
   
 
   
-  interface addLabTestParams {
-    
-    pagination: PaginationState;
-    setPagination: React.Dispatch<React.SetStateAction<PaginationState>>;
-    visit_id: string;
-    lab_test_id:string;
-    panelResults: patientPanelResult[];
-    setPanelResults: React.Dispatch<React.SetStateAction<patientPanelResult[]>>;
-    standAloneTestResults: patientTestResult[];
-    setStandAloneTestResults: React.Dispatch<
-      React.SetStateAction<patientTestResult[]>
-    >;
-    setAddError: React.Dispatch<React.SetStateAction<string>>;
-    showTestsTable: boolean;
-    setShowTestsTable: React.Dispatch<React.SetStateAction<boolean>>;
-    setError: React.Dispatch<React.SetStateAction<string>>;
-    refreshResults?: () => Promise<void>;
-    existingLabTestTypeIds?: Set<string>;
-    markExistingLabTestIdsDirty?: () => void;
-    setUpdatedInvoiceData?: React.Dispatch<React.SetStateAction<updateInvoiceData>>;
-    setCurrency?: React.Dispatch<React.SetStateAction<string>>;
-   
-  }
-export const handleAddLabTest = async ({
-  pagination,
-  setError,
-  refreshResults,
-  lab_test_id,
-  panelResults,
-  setPanelResults,
-  standAloneTestResults,
-  setStandAloneTestResults,
-  setAddError,
-  setShowTestsTable,
-  visit_id,
-  existingLabTestTypeIds,
-  markExistingLabTestIdsDirty,
-  setUpdatedInvoiceData,
-  setCurrency,
-}: addLabTestParams) => {
-  const duplicateMessage = "This test already exists for this visit.";
-  const alreadyExistsStandalone = standAloneTestResults.some(
-    (r) => r.lab_test_type_id === lab_test_id
-  );
-  const alreadyExistsPanel = panelResults.some((panel) =>
-    panel.list_of_test_results.some((r) => r.lab_test_type_id === lab_test_id)
-  );
-  const alreadyExistsAnywhere =
-    existingLabTestTypeIds?.has(lab_test_id) ||
-    alreadyExistsStandalone ||
-    alreadyExistsPanel;
-
-  if (alreadyExistsAnywhere) {
-    setAddError(duplicateMessage);
-    return;
-  }
-
-  setAddError("");
-  const url = `/lab_tests_results/${visit_id}`;
-  try {
-    await api.post(url, {
-      lab_test_type_id: lab_test_id,
-      visit_id,
-      result: "",
-    });
-    const updated = await fetchLabTestResultsAndPanelsPaginated(
-      visit_id,
-      pagination.pageIndex + 1,
-      pagination.pageSize
-    );
-    setStandAloneTestResults(updated.list_of_standalone_test_results);
-    setPanelResults(updated.list_of_panel_results);
-    markExistingLabTestIdsDirty?.();
-    if (refreshResults) await refreshResults();
-    const invoiceData = await rebuildInvoice(visit_id);
-    if (setUpdatedInvoiceData) setUpdatedInvoiceData(invoiceData.invoice_data);
-    if (setCurrency) setCurrency(invoiceData.currency);
-    setShowTestsTable(false);
-  } catch (err: unknown) {
-    console.error(err);
-    if (err instanceof Error) {
-      setError(getApiErrorMessage(err, "Could not complete the request"));
-      }
-    }
-  };
-
-  interface addLabTestToPanelParams {
-    lab_test_id:string;
-    lab_test:labTest;
-    data:labPanelsWithIdsList;
-    setData: React.Dispatch<React.SetStateAction<labPanelsWithIdsList>>;
-    setAddError: React.Dispatch<React.SetStateAction<string>>;
-    setShowAddForLabPanels: React.Dispatch<React.SetStateAction<boolean>>;
-    setError: React.Dispatch<React.SetStateAction<string>>;
-  }
-
-export const handleAdd = async ({lab_test_id,lab_test,data,setAddError,setShowAddForLabPanels,setData}: addLabTestToPanelParams) => {
-  if (data.list_of_lab_test_ids.some((id) => id === lab_test_id)) {
-    setAddError("This test is already included in the panel.");
-    return;
-  }
-  try {
-    setAddError("");
-
-    const nextIds = [...data.list_of_lab_test_ids, lab_test_id];
-
-    // also update the rendered list so the table shows it right away
-    const nextTests = lab_test
-      ? [...(data.lab_panel.lab_tests ?? []), lab_test]
-      : data.lab_panel.lab_tests;
-
-    setData((prev) => ({
-      ...prev,
-      list_of_lab_test_ids: nextIds,
-      lab_panel: {
-        ...prev.lab_panel,
-        lab_tests: nextTests ?? [],
-      },
-    }));
-
-  } catch (err) {
-    console.error(err);
-    setAddError(getApiErrorMessage(err, "Could not add lab test"));
-  } finally {
-    setShowAddForLabPanels(false);
-  }
-};
 export{handleDeleteTransaction};
-export{handleNewAccount};
 export{handleResetPassword};
 export{handleNewVisit};
 export{handleDeleteLabTest};

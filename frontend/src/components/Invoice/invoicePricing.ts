@@ -33,3 +33,14 @@ export function invoiceNet(invoice: updateInvoiceData): number {
   const rounded = Math.abs(scaled - half) <= tolerance ? Math.ceil(half) : Math.round(scaled);
   return Math.sign(net) * rounded / 1000;
 }
+
+export function displayMoneyUnits(amount: number, currency: string): number {
+  const scaled = Math.abs(amount) * (currency === "USD" ? 100 : 1);
+  return Math.sign(amount) * Math.round(scaled + Math.min(1e-8, Number.EPSILON * scaled));
+}
+
+// Rounds the same way as the amount in words.
+export function formatMoney(amount: number, currency: string): string {
+  const units = displayMoneyUnits(amount, currency);
+  return currency === "USD" ? `${(units / 100).toFixed(2)} $` : `${units.toLocaleString("en-US")} LBP`;
+}

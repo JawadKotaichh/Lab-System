@@ -42,6 +42,22 @@ class MonthlyInvoiceSummary(BaseModel):
     unavailable_invoice_numbers: List[int]
 
 
+class InvoiceTotalRow(BaseModel):
+    visit_date: datetime
+    patient_name: str
+    insurance_company_name: str
+    total: SignedMoney
+    currency: str
+    has_adjustment: bool
+
+
+class MonthlyTotals(BaseModel):
+    """Only what the monthly summary PDF prints."""
+
+    invoices: List[InvoiceTotalRow]
+    unavailable_invoice_numbers: List[int]
+
+
 class PaginatedInvoices(BaseModel):
     TotalNumberOfInvoices: int
     total_pages: int

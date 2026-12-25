@@ -1,25 +1,11 @@
-from typing import Optional
-from pydantic import BaseModel, Field
+from beanie import PydanticObjectId
+from pydantic import BaseModel, ConfigDict
 
 
-class User(BaseModel):
-    user_id: str = Field(...)
-    username: str = Field(...)
-    password: str = Field(...)
+class Account(BaseModel):
+    """What the website may see of an account. Never add the password hash."""
 
+    model_config = ConfigDict(from_attributes=True)
 
-class login_data(BaseModel):
-    username: str = Field(...)
-    password: str = Field(...)
-
-
-class update_user(BaseModel):
-    username: Optional[str] = None
-    password: Optional[str] = None
-
-
-class LoginResponse(BaseModel):
-    ok: bool
-    user_id: str
+    user_id: PydanticObjectId
     username: str
-    role: str

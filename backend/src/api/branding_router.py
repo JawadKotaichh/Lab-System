@@ -1,18 +1,20 @@
 from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse, Response
+from .deps import get_current_principal
 
 router = APIRouter()
 BRANDING_DIR = Path("/app/assets/branding")
+# Open to everyone. The signature and stamp must stay out of this list.
 ASSETS = {
-    "logo": "logo.png", "lab_header": "lab_header.png", "signature": "signature.png",
-    "lab_signature": "Lab Signature.png", "lab_address": "lab_address.png",
+    "logo": "logo.png", "lab_header": "lab_header.png", "lab_address": "lab_address.png",
     "result_background": "background result.png",
     "home_emblem": "home_emblem.webp", "home_reception": "home_reception.webp",
     "home_dental": "home_dental.webp",
 }
+SIGNATURES = {"signature": "signature.png", "stamp": "Lab Signature.png"}
 
 
 @lru_cache(maxsize=16)
@@ -50,3 +52,12 @@ def branding_asset(asset: str):
     _, digest = _asset(asset)
     return RedirectResponse(f"/branding/assets/{asset}/{digest}", status_code=307,
                             headers={"Cache-Control": "no-store"})
+
+
+@router.get("/signatures/{name}", dependencies=[Depends(get_current_principal)])
+def signature_image(name: str):
+    """The signature and stamp, only for people who are signed in."""
+    path = BRANDING_DIR / SIGNATURES[name] if name in SIGNATURES else None
+    if path is None or not path.is_file():
+        raise HTTPException(404, "Signature image not found")
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, no-store"})
