@@ -135,8 +135,10 @@ async def delete_lab_test_category(lab_test_category_id: str):
     if lab_test_category_to_be_deleted is None:
         raise HTTPException(404, f"lab_test_category {lab_test_category_id} not found")
     category_id = lab_test_category_to_be_deleted.id
-    if await DBLab_test_type.find_one(DBLab_test_type.lab_test_category_id == category_id) or await DBLab_panel.find_one(
-        DBLab_panel.lab_panel_category_id == category_id
+    # Older records can hold the category id as text.
+    either_form = {"$in": [category_id, str(category_id)]}
+    if await DBLab_test_type.find_one({"lab_test_category_id": either_form}) or await DBLab_panel.find_one(
+        {"lab_panel_category_id": either_form}
     ):
         raise HTTPException(409, "This category still has lab tests or panels in it. Move them to another category first")
     await lab_test_category_to_be_deleted.delete()

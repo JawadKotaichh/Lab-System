@@ -1,6 +1,6 @@
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 from fastapi import APIRouter, Depends, HTTPException, Path, status
 from ..schemas.schema_Lab_Test_Type import Lab_test_type
 from ..models import Invoice as DBInvoice
@@ -38,7 +38,7 @@ from ..schemas.schema_Lab_Test_Result import Lab_test_result
 from ..models import lab_test_category as DBLab_test_category
 from ..models import lab_test_type as DBLab_test_type
 from .deps import require_admin, require_visit_access
-from ..schemas.financial_types import MAX_MONEY, Money, Rate, SignedMoney, round_money
+from ..schemas.financial_types import MAX_MONEY, MONEY_QUANTUM, Money, Rate, SignedMoney, round_money
 from ..visit_read import VisitReadContext, load_catalog
 
 
@@ -516,9 +516,22 @@ async def move_invoices_to_insurer(patient: DBPatient, insurer: DBInsurance_comp
         old_rate = invoice.billing_rate if saved else old_insurer.rate if old_insurer else None
         old_currency = invoice.billing_currency or (old_insurer.currency if old_insurer else None)
         ratio = insurer.rate / old_rate if old_rate else Decimal("0")
-        if old_currency != insurer.currency:
+        typed_prices = invoice.list_of_lab_tests_ids_changed + invoice.list_of_lab_panels_ids_changed
+        if old_currency != insurer.currency and (typed_prices or invoice.adjustment_minor):
+            if not saved:
+                # Save the bill with its new rate and currency, so trying again never converts it twice.
+                try:
+                    billing = await _invoice_from_results(
+                        str(invoice.visit_id), visits[invoice.visit_id], invoice,
+                        db_patient=patient, db_insurance_company=insurer,
+                    )
+                except HTTPException:
+                    continue  # One of its tests was deleted, so it has no price to save.
+                invoice.list_of_tests = billing.invoice_data.list_of_tests
+                invoice.list_of_lab_panels = billing.invoice_data.list_of_lab_panels
+                saved = True
             # Prices and discounts typed by hand are in the old currency.
-            for item in invoice.list_of_lab_tests_ids_changed + invoice.list_of_lab_panels_ids_changed:
+            for item in typed_prices:
                 item.new_price = round_money(item.new_price * ratio)
             invoice.adjustment_minor = round_money(invoice.adjustment_minor * ratio)
         invoice.insurance_company_id = insurer.id
@@ -527,7 +540,12 @@ async def move_invoices_to_insurer(patient: DBPatient, insurer: DBInsurance_comp
             invoice.billing_currency = insurer.currency
             total = invoice_subtotal(*saved_invoice_prices(invoice), invoice, insurer.rate)
             if total + invoice.adjustment_minor < 0:
-                invoice.adjustment_minor = round_money(invoice.adjustment_minor * ratio)
+                if old_currency == insurer.currency:
+                    invoice.adjustment_minor = round_money(invoice.adjustment_minor * ratio)
+                # Rounding can still leave the discount slightly above the total.
+                invoice.adjustment_minor = max(
+                    invoice.adjustment_minor, -total.quantize(MONEY_QUANTUM, rounding=ROUND_DOWN)
+                )
         await invoice.replace()
         moved.append(invoice.visit_id)
     await DBFinancial_transaction.find({"visit_id": {"$in": moved}}).update_many(
