@@ -47,6 +47,7 @@ import FinancialTransactionsSummary from "./components/AccountingPages/Financial
 const InvoiceContainer = lazy(() => import("./components/Invoice/InvoiceContainer"));
 const ResultContainer = lazy(() => import("./components/ResultPDF/ResultContainer"));
 const InvoiceSummaryContainer = lazy(() => import("./components/MonthlySummary/InvoiceSummaryContainer"));
+const StatisticsPage = lazy(() => import("./components/Statistics/StatisticsPage"));
 const FinancialTransactionsSummaryContainer = lazy(() => import("./components/AccountingPages/FinancialTransactionsSummaryContainer"));
 type NavItem = {
   to: string;
@@ -409,6 +410,14 @@ const App: React.FC = () => {
             element={
               <RequireAuth user={user} allowedRoles={["admin"]}>
                 <PriceCheckPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/statistics"
+            element={
+              <RequireAuth user={user} allowedRoles={["admin"]}>
+                <StatisticsPage />
               </RequireAuth>
             }
           />
