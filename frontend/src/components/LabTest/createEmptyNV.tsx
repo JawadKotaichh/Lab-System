@@ -10,6 +10,8 @@ const createEmptyNormalValues = (t: NVType): NV => {
       return { description: "", lower_bound_value: 0 };
     case "positive_or_negative":
       return { description: "", normal_value: "" };
+    case "titer_below":
+      return { description: "", titer_limit: 40 };
     case "description_only": {
       return {
         description: "",

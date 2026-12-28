@@ -10,6 +10,7 @@ export default function renderNormalValue(nv: unknown): string {
       if (typeof x !== "object" || x === null) return "—";
       const r = x as Record<string, unknown>;
       const prefix = r.description ? String(r.description) + " " : "";
+      if ("titer_limit" in r) return `${prefix}<1/${fmt(r.titer_limit)}`;
       if ("normal_value" in r) return prefix + fmt(r.normal_value);
       if ("lower_bound_value" in r && "upper_bound_value" in r)
         return (
@@ -30,6 +31,7 @@ export default function renderNormalValue(nv: unknown): string {
     return `${head}M: ${md} | F: ${fd}`;
   }
   const prefix = rec.description ? String(rec.description) + " " : "";
+  if ("titer_limit" in rec) return `${prefix}<1/${fmt(rec.titer_limit)}`;
   if ("normal_value" in rec) return prefix + fmt(rec.normal_value);
   if ("lower_bound_value" in rec && "upper_bound_value" in rec)
     return (

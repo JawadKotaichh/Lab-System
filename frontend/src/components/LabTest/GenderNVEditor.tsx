@@ -7,6 +7,7 @@ import type {
 } from "../types";
 import createEmptyNormalValues from "./createEmptyNV";
 import FractionInput from "./FractionInput";
+import TiterInput from "./TiterInput";
 
 const GenderNVEditor: React.FC<{
   value: GenderNV;
@@ -19,6 +20,7 @@ const GenderNVEditor: React.FC<{
       return "upper_bound_only";
     if ("lower_bound_value" in value && !("upper_bound_value" in value))
       return "lower_bound_only";
+    if ("titer_limit" in value) return "titer_below";
     return "positive_or_negative";
   }, [value]);
 
@@ -40,6 +42,7 @@ const GenderNVEditor: React.FC<{
           <option value="upper_bound_only">Upper Bound Only</option>
           <option value="lower_bound_only">Lower Bound Only</option>
           <option value="positive_or_negative">Positive / Negative</option>
+          <option value="titer_below">Below a dilution (&lt;1/40)</option>
         </select>
       </div>
 
@@ -81,6 +84,17 @@ const GenderNVEditor: React.FC<{
                 upper_bound_value: next,
               })
             }
+          />
+        </div>
+      )}
+
+      {"titer_limit" in value && (
+        <div className="flex items-center gap-2">
+          <label className="text-sm w-28">Normal below</label>
+          <TiterInput
+            className="min-w-0 flex-1 border rounded px-2 py-1"
+            value={value.titer_limit}
+            onChange={(next) => onChange({ ...value, titer_limit: next })}
           />
         </div>
       )}
