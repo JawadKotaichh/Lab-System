@@ -305,7 +305,7 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
             <option value="upper_bound_only">Upper Bound Only</option>
             <option value="lower_bound_only">Lower Bound Only</option>
             <option value="positive_or_negative">Positive / Negative</option>
-            <option value="titer_below">Below a dilution (&lt;1/40)</option>
+            <option value="titer_below">Below a dilution</option>
             <option value="normal_value_by_gender">By Gender</option>
             <option value="description_only">Description Only</option>
           </select>
@@ -346,7 +346,7 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
                       <option value="positive_or_negative">
                         Positive / Negative
                       </option>
-                      <option value="titer_below">Below a dilution (&lt;1/40)</option>
+                      <option value="titer_below">Below a dilution</option>
                       <option value="normal_value_by_gender">By Gender</option>
                       <option value="description_only">Description Only</option>
                     </select>
