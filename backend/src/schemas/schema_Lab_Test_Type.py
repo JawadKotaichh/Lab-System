@@ -30,13 +30,20 @@ class PositiveOrNegative(BaseModel):
     normal_value: str
 
 
+class TiterBelow(BaseModel):
+    """Normal below a dilution. 40 means "<1/40": 1/20 is normal and 1/80 is not."""
+
+    description: Optional[str]
+    titer_limit: int
+
+
 class NormalValueByGender(BaseModel):
     description: Optional[str]
     male_normal_value_type: Union[
-        UpperAndLowerBound, UpperBoundOnly, LowerBoundOnly, PositiveOrNegative
+        UpperAndLowerBound, UpperBoundOnly, LowerBoundOnly, PositiveOrNegative, TiterBelow
     ]
     female_normal_value_type: Union[
-        UpperAndLowerBound, UpperBoundOnly, LowerBoundOnly, PositiveOrNegative
+        UpperAndLowerBound, UpperBoundOnly, LowerBoundOnly, PositiveOrNegative, TiterBelow
     ]
 
 
@@ -50,6 +57,10 @@ def check_normal_values(values: Any) -> Any:
         if not isinstance(value, dict):
             continue
         check_normal_values([value.get("male_normal_value_type"), value.get("female_normal_value_type")])
+        if "titer_limit" in value:
+            limit = value["titer_limit"]
+            if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+                raise ValueError("The dilution must be like 1/40.")
         limits = {}
         for key, label in (("lower_bound_value", "lower"), ("upper_bound_value", "upper")):
             if key not in value:
@@ -81,6 +92,7 @@ class Lab_test_type(BaseModel):
             LowerBoundOnly,
             UpperAndLowerBound,
             PositiveOrNegative,
+            TiterBelow,
         ]
     ]
 
@@ -135,6 +147,7 @@ class update_Lab_test_type_model(BaseModel):
                 LowerBoundOnly,
                 UpperAndLowerBound,
                 PositiveOrNegative,
+                TiterBelow,
             ]
         ]
     ]

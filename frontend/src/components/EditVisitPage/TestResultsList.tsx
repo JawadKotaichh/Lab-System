@@ -9,7 +9,7 @@ import type {
 import { FieldError, type FormValidation } from "../FormValidation";
 import { invoicePanelPrice, invoiceTestPrice } from "../Invoice/invoicePricing";
 import React, { useEffect, useRef, useState } from "react";
-import renderNormalValue from "../renderNormalValue.js";
+import renderNormalValue from "../renderNormalValue";
 import {
   fetchResultSuggestions,
 } from "../utils.js";

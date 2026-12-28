@@ -2,6 +2,7 @@ import {
   isByGender,
   isLowerOnly,
   isPosNeg,
+  isTiter,
   isUAndL,
   isUpperOnly,
 } from "../LabTest/guessNormalValueType";
@@ -35,6 +36,18 @@ const parseResult = (value: string | number, unit?: string): Span | null => {
   // A measured amount is never below zero, so "<0.5" is inside a normal range of 0 - 5.
   return { low: number > 0 ? 0 : -Infinity, high: number, highOpen: open };
 };
+
+// A titer is the dilution of the sample. 1/80 is a higher result than 1/40, so the numbers under the 1 are compared.
+const isTiterBelow = (value: string | number, limit: number, unit?: string): boolean => {
+  let text = normText(value);
+  const ownUnit = normText(unit);
+  if (ownUnit && text.endsWith(ownUnit)) text = text.slice(0, -ownUnit.length).trim();
+  const match = text.match(/^(<=|<|≤)?\s*1\s*[/:]\s*(\d+)$/);
+  if (!match) return false;
+  const titer = Number(match[2]);
+  return titer > 0 && (titer < limit || (match[1] === "<" && titer === limit));
+};
+
 const normalizeGender = (g: string) => {
   const x = normText(g);
   if (x === "male") return "male";
@@ -52,6 +65,8 @@ function analyseNonGender(nv: NV, result: string | number, unit?: string): boole
     }
     return span.low > nv.lower_bound_value || (!!span.lowOpen && span.low === nv.lower_bound_value);
   }
+
+  if (isTiter(nv)) return isTiterBelow(result, nv.titer_limit, unit);
 
   if (isPosNeg(nv)) {
     const expected = normText(nv.normal_value);

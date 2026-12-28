@@ -46,11 +46,13 @@ import {
   isByGender,
   isLowerOnly,
   isPosNeg,
+  isTiter,
   isUpperOnly,
 } from "./guessNormalValueType";
 import createEmptyNormalValues from "./createEmptyNV";
 import GenderNVEditor from "./GenderNVEditor";
 import FractionInput from "./FractionInput";
+import TiterInput from "./TiterInput";
 import normalValueError from "./normalValueError";
 import LoadingPage from "../LoadingPage/LoadingPage";
 
@@ -303,6 +305,7 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
             <option value="upper_bound_only">Upper Bound Only</option>
             <option value="lower_bound_only">Lower Bound Only</option>
             <option value="positive_or_negative">Positive / Negative</option>
+            <option value="titer_below">Below a dilution (&lt;1/40)</option>
             <option value="normal_value_by_gender">By Gender</option>
             <option value="description_only">Description Only</option>
           </select>
@@ -343,6 +346,7 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
                       <option value="positive_or_negative">
                         Positive / Negative
                       </option>
+                      <option value="titer_below">Below a dilution (&lt;1/40)</option>
                       <option value="normal_value_by_gender">By Gender</option>
                       <option value="description_only">Description Only</option>
                     </select>
@@ -409,6 +413,17 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
                       onChange={(next) =>
                         updateNV(idx, { lower_bound_value: next })
                       }
+                    />
+                  </div>
+                )}
+
+                {isTiter(nv) && (
+                  <div className="flex items-center gap-2">
+                    <label className="text-sm w-28">Normal below</label>
+                    <TiterInput
+                      className="min-w-0 flex-1 border rounded px-2 py-1"
+                      value={nv.titer_limit}
+                      onChange={(next) => updateNV(idx, { titer_limit: next })}
                     />
                   </div>
                 )}

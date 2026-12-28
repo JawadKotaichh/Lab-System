@@ -18,6 +18,7 @@ from .schemas.schema_Lab_Test_Type import (
     UpperBoundOnly,
     DescriptionOnly,
     LowerBoundOnly,
+    TiterBelow,
 )
 
 from .schemas.schema_Lab_Panel import LabPanelResponse
@@ -117,6 +118,7 @@ class lab_test_type(Document):
             LowerBoundOnly,
             UpperAndLowerBound,
             PositiveOrNegative,
+            TiterBelow,
         ]
     ]
     # lower_bound: Union[str, float] = Field(...)

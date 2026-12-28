@@ -10,13 +10,7 @@ import type {
   insuranceCompanyParams,
   labTest,
   labTestCategoryParams,
-  lower_bound_only,
-  normal_value_by_gender,
   patientInfo,
-  positive_or_negative,
-  upper_and_lower_bound_only,
-  upper_bound_only,
-  description_only,
   visitData,
   financialTransaction,
   // user,
@@ -328,48 +322,6 @@ export function getLabTestColumns(
   options?: LabTestColumnOptions
 ): ColumnDef<labTest>[] {
   const { labTestCategoryOptions } = options ?? {};
-  type BoundsNV =
-    | upper_and_lower_bound_only
-    | upper_bound_only
-    | lower_bound_only;
-  type NormalValue = BoundsNV | positive_or_negative | normal_value_by_gender;
-  type GenderInnerNV = BoundsNV | positive_or_negative | description_only;
-  const isBoundsNV = (x: GenderInnerNV): x is BoundsNV =>
-    "upper_bound_value" in x || "lower_bound_value" in x;
-  const fmtBounds = (x: BoundsNV) => {
-    if ("upper_bound_value" in x && "lower_bound_value" in x) {
-      return `> ${x.lower_bound_value} < ${x.upper_bound_value}`;
-    }
-    if ("upper_bound_value" in x) return `< ${x.upper_bound_value}`;
-    return `> ${x.lower_bound_value}`;
-  };
-
-  const fmtGenderInner = (x: GenderInnerNV) => {
-    if ("normal_value" in x) return x.normal_value;
-    if (isBoundsNV(x)) return fmtBounds(x);
-    if ("description" in x) return x.description || "—";
-    return "—";
-  };
-
-  const toNormalValueText = (row: labTest): string => {
-    return (row.normal_value_list ?? [])
-      .map((nv: NormalValue) => {
-        const desc = nv.description ? `(${nv.description}) ` : "";
-        if (
-          "male_normal_value_type" in nv &&
-          "female_normal_value_type" in nv
-        ) {
-          return `${desc}M: ${fmtGenderInner(
-            nv.male_normal_value_type
-          )} | F: ${fmtGenderInner(nv.female_normal_value_type)}`;
-        }
-        if ("normal_value" in nv) {
-          return `${desc}${nv.normal_value}`;
-        }
-        return `${desc}${fmtBounds(nv)}`;
-      })
-      .join(" | ");
-  };
   return [
     {
       accessorKey: "name",
@@ -458,7 +410,7 @@ export function getLabTestColumns(
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
-      accessorFn: (row) => toNormalValueText(row),
+      accessorFn: (row) => (row.normal_value_list ?? []).map(renderNormalValue).join(" | "),
       enableSorting: false,
       cell: ({ row }) => {
         const list = row.original.normal_value_list ?? [];

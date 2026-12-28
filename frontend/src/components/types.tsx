@@ -19,6 +19,11 @@ export type positive_or_negative = {
   description?: string;
   normal_value: string;
 };
+// Normal below a dilution. 40 means "<1/40".
+export type titer_below = {
+  description?: string;
+  titer_limit: number;
+};
 export type result_suggestions = {
   lab_test_type_id: string;
   value: string;
@@ -30,12 +35,14 @@ export type normal_value_by_gender = {
     | description_only
     | upper_and_lower_bound_only
     | positive_or_negative
+    | titer_below
     | upper_bound_only
     | lower_bound_only;
   female_normal_value_type:
     | description_only
     | upper_and_lower_bound_only
     | positive_or_negative
+    | titer_below
     | upper_bound_only
     | lower_bound_only;
 };
@@ -46,6 +53,7 @@ export type NV =
   | upper_bound_only
   | lower_bound_only
   | positive_or_negative
+  | titer_below
   | normal_value_by_gender;
 
 export type NVPartial =
@@ -54,6 +62,7 @@ export type NVPartial =
   | Partial<upper_bound_only>
   | Partial<lower_bound_only>
   | Partial<positive_or_negative>
+  | Partial<titer_below>
   | Partial<normal_value_by_gender>;
 
 export type NVType =
@@ -62,6 +71,7 @@ export type NVType =
   | "upper_bound_only"
   | "lower_bound_only"
   | "positive_or_negative"
+  | "titer_below"
   | "normal_value_by_gender";
 
 export type GenderNV =
@@ -69,7 +79,8 @@ export type GenderNV =
   | upper_and_lower_bound_only
   | upper_bound_only
   | lower_bound_only
-  | positive_or_negative;
+  | positive_or_negative
+  | titer_below;
 export type GenderType = Exclude<NVType, "normal_value_by_gender">;
 
 export type monthlySummaryInvoicesParams = {
@@ -250,6 +261,7 @@ export type labTest = {
     | upper_bound_only
     | lower_bound_only
     | positive_or_negative
+    | titer_below
     | normal_value_by_gender
   )[];
 };
@@ -279,6 +291,7 @@ export type CreateLabTestParams = {
     | upper_bound_only
     | lower_bound_only
     | positive_or_negative
+    | titer_below
     | normal_value_by_gender
   )[];
 };
@@ -365,6 +378,7 @@ export interface CreateLabTestType {
     | upper_bound_only
     | lower_bound_only
     | positive_or_negative
+    | titer_below
     | normal_value_by_gender;
 }
 
