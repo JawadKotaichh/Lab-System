@@ -7,6 +7,7 @@ import type {
 } from "../types";
 import createEmptyNormalValues from "./createEmptyNV";
 import FractionInput from "./FractionInput";
+import NormalValueText from "./NormalValueText";
 import TiterInput from "./TiterInput";
 
 const GenderNVEditor: React.FC<{
@@ -46,15 +47,7 @@ const GenderNVEditor: React.FC<{
         </select>
       </div>
 
-      <div className="flex items-center gap-2">
-        <label className="text-sm w-28">Description</label>
-        <input
-          className="min-w-0 flex-1 border rounded px-2 py-1"
-          value={value.description ?? ""}
-          onChange={(e) => onChange({ ...value, description: e.target.value })}
-          placeholder="(optional)"
-        />
-      </div>
+      <NormalValueText value={value} onChange={(patch) => onChange({ ...value, ...patch })} />
 
       {"lower_bound_value" in value && (
         <div className="flex items-center gap-2">

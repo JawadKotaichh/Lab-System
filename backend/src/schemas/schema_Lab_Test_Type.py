@@ -9,31 +9,32 @@ class DescriptionOnly(BaseModel):
     description: Optional[str]
 
 
-class UpperBoundOnly(BaseModel):
+class WithLimit(BaseModel):
     description: Optional[str]
+    # When off, only the description is written. The star still follows the limit.
+    show_limit: bool = True
+
+
+class UpperBoundOnly(WithLimit):
     upper_bound_value: float
 
 
-class LowerBoundOnly(BaseModel):
-    description: Optional[str]
+class LowerBoundOnly(WithLimit):
     lower_bound_value: float
 
 
-class UpperAndLowerBound(BaseModel):
-    description: Optional[str]
+class UpperAndLowerBound(WithLimit):
     upper_bound_value: float
     lower_bound_value: float
 
 
-class PositiveOrNegative(BaseModel):
-    description: Optional[str]
+class PositiveOrNegative(WithLimit):
     normal_value: str
 
 
-class TiterBelow(BaseModel):
+class TiterBelow(WithLimit):
     """Normal below a dilution. 40 means "<1/40": 1/20 is normal and 1/80 is not."""
 
-    description: Optional[str]
     titer_limit: int
 
 

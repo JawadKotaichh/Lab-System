@@ -120,7 +120,7 @@ export default function LabPanelsTable({ existingPanelIds, existingTestIds, onAd
                 <td className={tableItem}>{test.price}</td>
                 <td className={tableItem}>
                   {test.normal_value_list?.length
-                    ? test.normal_value_list.map((value, i) => <div key={i}>{renderNormalValue(value)}</div>)
+                    ? test.normal_value_list.map((value, i) => <div key={i} className="whitespace-pre-line">{renderNormalValue(value)}</div>)
                     : <span className="text-gray-400">—</span>}
                 </td>
               </tr>)}

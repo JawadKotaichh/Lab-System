@@ -1,27 +1,27 @@
 export type description_only = {
   description?: string;
 };
-export type upper_bound_only = {
+type with_limit = {
   description?: string;
+  // When false, only the description is written. The star still follows the limit.
+  show_limit?: boolean;
+};
+export type upper_bound_only = with_limit & {
   upper_bound_value: number;
 };
 
-export type lower_bound_only = {
-  description?: string;
+export type lower_bound_only = with_limit & {
   lower_bound_value: number;
 };
-export type upper_and_lower_bound_only = {
-  description?: string;
+export type upper_and_lower_bound_only = with_limit & {
   lower_bound_value: number;
   upper_bound_value: number;
 };
-export type positive_or_negative = {
-  description?: string;
+export type positive_or_negative = with_limit & {
   normal_value: string;
 };
 // Normal below a dilution. 40 means "<1/40".
-export type titer_below = {
-  description?: string;
+export type titer_below = with_limit & {
   titer_limit: number;
 };
 export type result_suggestions = {

@@ -410,7 +410,7 @@ export function getLabTestColumns(
           toggleShowFilter={() => toggleFilter(column.id)}
         />
       ),
-      accessorFn: (row) => (row.normal_value_list ?? []).map(renderNormalValue).join(" | "),
+      accessorFn: (row) => (row.normal_value_list ?? []).map(renderNormalValue).filter(Boolean).join(" | "),
       enableSorting: false,
       cell: ({ row }) => {
         const list = row.original.normal_value_list ?? [];
@@ -418,7 +418,7 @@ export function getLabTestColumns(
         return (
           <div className="text-left">
             {list.map((nv, i) => (
-              <div key={i}>{renderNormalValue(nv)}</div>
+              <div key={i} className="whitespace-pre-line">{renderNormalValue(nv)}</div>
             ))}
           </div>
         );

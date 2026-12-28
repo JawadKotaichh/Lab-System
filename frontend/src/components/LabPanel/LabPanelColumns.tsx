@@ -62,7 +62,7 @@ export function PanelTestDetails({ panel }: { panel: labPanel }) {
         <td className={tableItem}>{test.nssf_id}</td><td className={tableItem}>{test.name}</td>
         <td className={tableItem}>{test.lab_test_category_name}</td><td className={tableItem}>{test.unit}</td>
         <td className={tableItem}>{test.price}</td><td className={tableItem}>{test.normal_value_list?.length
-          ? test.normal_value_list.map((value, index) => <div key={index}>{renderNormalValue(value)}</div>) : <span className="text-gray-400">—</span>}</td>
+          ? test.normal_value_list.map((value, index) => <div key={index} className="whitespace-pre-line">{renderNormalValue(value)}</div>) : <span className="text-gray-400">—</span>}</td>
       </tr>)}</tbody>
     </table></div> : <p>No tests in this panel.</p>}
   </section>;

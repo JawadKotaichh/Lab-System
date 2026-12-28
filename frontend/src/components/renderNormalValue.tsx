@@ -1,46 +1,31 @@
 const fmt = (v: unknown) =>
-  v === undefined || v === null || v === "" ? "—" : String(v);
+  v === undefined || v === null || v === "" || Number.isNaN(v) ? "—" : String(v);
+
+// The part written from the limits, such as "< 10".
+export const limitText = (nv: object): string => {
+  const rec = nv as Record<string, unknown>;
+  if ("titer_limit" in rec) return `<1/${fmt(rec.titer_limit)}`;
+  if ("normal_value" in rec) return fmt(rec.normal_value);
+  if ("lower_bound_value" in rec && "upper_bound_value" in rec)
+    return `${fmt(rec.lower_bound_value)} - ${fmt(rec.upper_bound_value)}`;
+  if ("lower_bound_value" in rec) return `> ${fmt(rec.lower_bound_value)}`;
+  if ("upper_bound_value" in rec) return `< ${fmt(rec.upper_bound_value)}`;
+  return "";
+};
 
 export default function renderNormalValue(nv: unknown): string {
   if (typeof nv !== "object" || nv === null) return "—";
   const rec = nv as Record<string, unknown>;
+  const description = String(rec.description ?? "").trim();
 
   if ("male_normal_value_type" in rec && "female_normal_value_type" in rec) {
-    const part = (x: unknown) => {
-      if (typeof x !== "object" || x === null) return "—";
-      const r = x as Record<string, unknown>;
-      const prefix = r.description ? String(r.description) + " " : "";
-      if ("titer_limit" in r) return `${prefix}<1/${fmt(r.titer_limit)}`;
-      if ("normal_value" in r) return prefix + fmt(r.normal_value);
-      if ("lower_bound_value" in r && "upper_bound_value" in r)
-        return (
-          prefix + `${fmt(r.lower_bound_value)} - ${fmt(r.upper_bound_value)}`
-        );
-      if ("lower_bound_value" in r)
-        return prefix + `> ${fmt(r.lower_bound_value)}`;
-      if ("upper_bound_value" in r)
-        return prefix + `< ${fmt(r.upper_bound_value)}`;
-      if ("description" in rec) return prefix;
-
-      return "—";
-    };
-
-    const md = part(rec.male_normal_value_type);
-    const fd = part(rec.female_normal_value_type);
-    const head = rec.description ? String(rec.description) + " | " : "";
-    return `${head}M: ${md} | F: ${fd}`;
+    const male = renderNormalValue(rec.male_normal_value_type);
+    const female = renderNormalValue(rec.female_normal_value_type);
+    if (!male && !female) return description;
+    const head = description ? description + " | " : "";
+    return `${head}M: ${male || "—"} | F: ${female || "—"}`;
   }
-  const prefix = rec.description ? String(rec.description) + " " : "";
-  if ("titer_limit" in rec) return `${prefix}<1/${fmt(rec.titer_limit)}`;
-  if ("normal_value" in rec) return prefix + fmt(rec.normal_value);
-  if ("lower_bound_value" in rec && "upper_bound_value" in rec)
-    return (
-      prefix + `${fmt(rec.lower_bound_value)} - ${fmt(rec.upper_bound_value)}`
-    );
-  if ("lower_bound_value" in rec)
-    return prefix + `> ${fmt(rec.lower_bound_value)}`;
-  if ("upper_bound_value" in rec)
-    return prefix + `< ${fmt(rec.upper_bound_value)}`;
-  if ("description" in rec) return prefix;
-  return "—";
+
+  const limit = rec.show_limit === false ? "" : limitText(rec);
+  return [description, limit].filter(Boolean).join(" ");
 }
