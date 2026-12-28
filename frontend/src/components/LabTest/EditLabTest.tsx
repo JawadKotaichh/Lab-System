@@ -52,6 +52,7 @@ import {
 import createEmptyNormalValues from "./createEmptyNV";
 import GenderNVEditor from "./GenderNVEditor";
 import FractionInput from "./FractionInput";
+import NormalValueText from "./NormalValueText";
 import TiterInput from "./TiterInput";
 import normalValueError from "./normalValueError";
 import LoadingPage from "../LoadingPage/LoadingPage";
@@ -354,17 +355,7 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
 
                   <ActionButton type="button" onClick={() => removeNV(idx)} title="Remove" aria-label="Remove" variant="remove" icon={RemoveActionIcon}></ActionButton>
                 </div>
-                <div className="flex items-center gap-2">
-                  <label className="text-sm w-28">Description</label>
-                  <input
-                    className="min-w-0 flex-1 border rounded px-2 py-1"
-                    value={nv.description ?? ""}
-                    onChange={(e) =>
-                      updateNV(idx, { description: e.target.value })
-                    }
-                    placeholder="(optional)"
-                  />
-                </div>
+                <NormalValueText value={nv} onChange={(patch) => updateNV(idx, patch)} />
 
                 {isUAndL(nv) && (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

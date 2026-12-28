@@ -247,7 +247,7 @@ const TestResultsList: React.FC<ShowResultsListParams> = ({
               <td className="border rounded-b-sm  px-4 py-2">
                 {r.lab_test_type.normal_value_list?.length ? (
                   r.lab_test_type.normal_value_list.map((nv, i) => (
-                    <div key={i}>{renderNormalValue(nv)}</div>
+                    <div key={i} className="whitespace-pre-line">{renderNormalValue(nv)}</div>
                   ))
                 ) : (
                   <span className="text-gray-400">—</span>
@@ -390,7 +390,7 @@ const TestResultsList: React.FC<ShowResultsListParams> = ({
                 <td className="border rounded-b-sm  px-4 py-2">
                   {r.lab_test_type.normal_value_list?.length ? (
                     r.lab_test_type.normal_value_list.map((nv, i) => (
-                      <div key={i}>{renderNormalValue(nv)}</div>
+                      <div key={i} className="whitespace-pre-line">{renderNormalValue(nv)}</div>
                     ))
                   ) : (
                     <span className="text-gray-400">—</span>

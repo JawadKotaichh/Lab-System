@@ -284,7 +284,7 @@ const EditLabPanel: React.FC<EditLabPanelProps> = ({ title }) => {
                     <td className={tableItem}>
                       {t.normal_value_list?.length ? (
                         t.normal_value_list.map((nv, i) => (
-                          <div key={i}>{renderNormalValue(nv)}</div>
+                          <div key={i} className="whitespace-pre-line">{renderNormalValue(nv)}</div>
                         ))
                       ) : (
                         <span className="text-gray-400">—</span>
