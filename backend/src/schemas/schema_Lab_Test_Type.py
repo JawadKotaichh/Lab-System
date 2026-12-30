@@ -3,6 +3,7 @@ from typing import Annotated, Any, List, Optional
 from pydantic import ConfigDict, BaseModel, Field, StringConstraints, field_validator
 from typing import Union
 from .financial_types import Money
+from .schema_lab_test_category import PdfOrder
 
 
 class DescriptionOnly(BaseModel):
@@ -116,11 +117,12 @@ SearchText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=
 
 
 class Lab_test_type_entry(Lab_test_type):
-    """A test with the details used by the home page search."""
+    """A test with the details used by the home page search and the result PDF."""
 
     arabic_name: SearchText = ""
     search_words: SearchText = ""
     show_on_home_page: bool = True
+    pdf_order: Optional[PdfOrder] = None
 
 
 class create_Lab_test_type_model(Lab_test_type_entry):
@@ -139,6 +141,7 @@ class update_Lab_test_type_model(BaseModel):
     arabic_name: Optional[SearchText] = None
     search_words: Optional[SearchText] = None
     show_on_home_page: Optional[bool] = None
+    pdf_order: Optional[PdfOrder] = None
     normal_value_list: Optional[
         List[
             Union[

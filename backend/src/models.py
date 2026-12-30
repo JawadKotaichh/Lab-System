@@ -128,13 +128,14 @@ class lab_test_type(Document):
         name = "lab_test_type"
 
 
-# Invoices store a copy of lab_test_type and LabPanelResponse. The home page
-# fields are kept out of those, so they are never copied into invoices. Any code that saves
-# a test or a panel must use these two classes, or it would erase the home page fields.
+# Invoices store a copy of lab_test_type and LabPanelResponse. The home page fields and
+# pdf_order are kept out of those, so they are never copied into invoices. Any code that saves
+# a test or a panel must use these two classes, or it would erase those fields.
 class lab_test_type_entry(lab_test_type):
     arabic_name: str = ""
     search_words: str = ""
     show_on_home_page: bool = True
+    pdf_order: Optional[int] = None
 
     class Settings:
         name = "lab_test_type"
@@ -178,6 +179,8 @@ class insurance_company(Document):
 
 class lab_test_category(Document):
     lab_test_category_name: str = Field(...)
+    # Lower numbers come first in the result PDF. Empty ones come last, from A to Z.
+    pdf_order: Optional[int] = None
 
     class Settings:
         name = "lab_test_category"
@@ -197,6 +200,7 @@ class lab_panel(Document):
 class lab_panel_entry(lab_panel):
     arabic_name: str = ""
     search_words: str = ""
+    pdf_order: Optional[int] = None
 
     class Settings:
         name = "lab_panel"
@@ -249,8 +253,7 @@ class Invoice(Document):
         indexes = [
             IndexModel(
                 [("visit_id", ASCENDING)],
-                name="uniq_invoice_visit_id",
-                unique=True,
+                name="idx_invoice_visit_id",
             ),
             IndexModel(
                 [("insurance_company_id", ASCENDING)],

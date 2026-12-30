@@ -3,6 +3,7 @@ from pydantic import ConfigDict, BaseModel, Field
 from beanie import PydanticObjectId
 from ..schemas.schema_Lab_Test_Type import Lab_test_type, SearchText
 from .financial_types import Money
+from .schema_lab_test_category import PdfOrder
 
 
 class Lab_Panel(BaseModel):
@@ -13,6 +14,7 @@ class Lab_Panel(BaseModel):
     lab_panel_category_id: str = Field(...)
     arabic_name: SearchText = ""
     search_words: SearchText = ""
+    pdf_order: Optional[PdfOrder] = None
 
     model_config = ConfigDict(
         populate_by_name=True,
@@ -33,10 +35,11 @@ class LabPanelResponse(BaseModel):
 
 
 class LabPanelEntryResponse(LabPanelResponse):
-    """A panel with the names patients can search for on the home page."""
+    """A panel with its home page names and its place in the result PDF."""
 
     arabic_name: str = ""
     search_words: str = ""
+    pdf_order: Optional[int] = None
 
 
 class LabPanelResponseTestsIDs(BaseModel):
@@ -77,6 +80,7 @@ class update_Lab_Panel_model(BaseModel):
     lab_panel_category_id: Optional[PydanticObjectId] = None
     arabic_name: Optional[SearchText] = None
     search_words: Optional[SearchText] = None
+    pdf_order: Optional[PdfOrder] = None
 
     model_config = ConfigDict(
         populate_by_name=True,
