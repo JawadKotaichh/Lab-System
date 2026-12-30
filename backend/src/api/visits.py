@@ -535,6 +535,10 @@ async def update_visit(visit_id: PydanticObjectId, update_data: update_visit_mod
             raise HTTPException(404, f"Invoice with visit id: {visit_id} not found")
         db_invoice.visit_date = update_data.visit_date
         await db_invoice.replace()
+        # Only the date, so an amount saved at the same time is kept.
+        await DBFinancial_transaction.find(
+            DBFinancial_transaction.visit_id == visit_id
+        ).update({"$set": {"date": update_data.visit_date}})
     if update_data.report_date is not None:
         existing_visit.report_date = update_data.report_date
     if update_data.posted is not None:
