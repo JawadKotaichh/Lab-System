@@ -108,6 +108,8 @@ export type patientTestResult = {
   result: string;
   prev_result?: string;
   prev_date?: string;
+  pdf_order?: number | null;
+  pdf_category_order?: number | null;
 };
 
 export type patientPanelResult = {
@@ -117,6 +119,8 @@ export type patientPanelResult = {
   lab_panel_category_id: string;
   lab_panel_category_name?: string;
   list_of_test_results: patientTestResult[];
+  pdf_order?: number | null;
+  pdf_category_order?: number | null;
 };
 
 export type resultListData = {
@@ -274,6 +278,7 @@ export type labPanel = {
   lab_panel_category_id?: string;
   arabic_name?: string;
   search_words?: string;
+  pdf_order?: number | null;
 };
 
 export type CreateLabTestParams = {
@@ -282,6 +287,7 @@ export type CreateLabTestParams = {
   arabic_name: string;
   search_words: string;
   show_on_home_page: boolean;
+  pdf_order: number | null;
   nssf_id: number;
   unit: string;
   price: number;
@@ -401,6 +407,7 @@ export interface CreateLabTestCategoryParams {
 export interface labTestCategoryParams {
   lab_test_category_id: string;
   lab_test_category_name: string;
+  pdf_order?: number | null;
 }
 export interface transactionType {
   id: string;

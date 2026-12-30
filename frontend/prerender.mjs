@@ -1,8 +1,9 @@
 // Runs after "vite build". Saves the English and Arabic home pages with their full text inside,
 // so search engines and AI tools can read them without running any code.
 // Sign-in and the internal system open from app.html, which starts empty.
+// It also saves the lab's test list, for the home page search to use while the backend wakes up.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { createServer } from "vite";
+import { createServer, loadEnv } from "vite";
 
 process.env.NODE_ENV = "production";
 
@@ -22,6 +23,26 @@ function replaceOnce(page, pattern, value) {
 }
 
 const escapeText = value => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+// The site still works without this copy, so a backend that is down does not stop the build.
+async function saveCatalog() {
+  const url = `${loadEnv("production", process.cwd(), "VITE_").VITE_API_BASE_URL}/public/lab_catalog`;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+      if (!response.ok) throw new Error(`status ${response.status}`);
+      const catalog = await response.json();
+      if (!catalog.tests?.length) throw new Error("the list is empty");
+      await writeFile("dist/lab_catalog.json", JSON.stringify(catalog));
+      console.log(`Saved the test list: ${catalog.tests.length} tests and ${catalog.panels.length} panels.`);
+      return;
+    } catch (error) {
+      console.warn(`Could not save the test list (attempt ${attempt}): ${error.message}`);
+    }
+  }
+}
+
+await saveCatalog();
 
 const emptyPage = await readFile("dist/index.html", "utf8");
 // Only the home page is loaded here, so it does not need vite.config.ts.

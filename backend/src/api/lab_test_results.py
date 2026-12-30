@@ -10,11 +10,13 @@ from ..schemas.schema_Patient import Patient
 from ..models import lab_test_result as DBLab_test_result
 from ..models import Visit as DBVisit
 from ..models import lab_test_type as DBLab_test_type
+from ..models import lab_test_type_entry as DBLab_test_type_entry
 from ..models import Patient as DBPatient
 from ..schemas.schema_Lab_Test_Type import Lab_test_type
 from ..models import insurance_company as DBInsurance_company
 from ..models import lab_test_category as DBLab_test_category
 from ..models import lab_panel as DBLab_panel
+from ..models import lab_panel_entry as DBLab_panel_entry
 from ..schemas.schema_Lab_Test_Result import (
     Lab_test_result,
     paginatedMixedVisitResults,
@@ -344,7 +346,7 @@ async def build_result_list(
         )
     )
     lab_test_types = list(context.tests.values()) if context is not None else (
-        await DBLab_test_type.find({"_id": {"$in": lab_test_type_ids}}).to_list()
+        await DBLab_test_type_entry.find({"_id": {"$in": lab_test_type_ids}}).to_list()
         if lab_test_type_ids
         else []
     )
@@ -360,7 +362,7 @@ async def build_result_list(
         )
     )
     lab_panels = list(context.panels.values()) if context is not None else (
-        await DBLab_panel.find({"_id": {"$in": panel_ids}}).to_list()
+        await DBLab_panel_entry.find({"_id": {"$in": panel_ids}}).to_list()
         if panel_ids
         else []
     )
@@ -419,6 +421,8 @@ async def build_result_list(
             result=test_result.result,
             prev_result=prev_data.get("result"),
             prev_date=prev_data.get("date"),
+            pdf_order=db_lab_test_type.pdf_order,
+            pdf_category_order=lab_test_type_category.pdf_order,
         )
 
         if test_result.lab_panel_id:
@@ -446,6 +450,8 @@ async def build_result_list(
                 list_of_test_results=test_results,
                 lab_panel_category_id=str(db_lab_panel.lab_panel_category_id),
                 lab_panel_category_name=db_category.lab_test_category_name,
+                pdf_order=db_lab_panel.pdf_order,
+                pdf_category_order=db_category.pdf_order,
             )
         )
 

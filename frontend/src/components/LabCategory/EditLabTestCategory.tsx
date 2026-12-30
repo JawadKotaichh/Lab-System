@@ -1,4 +1,5 @@
 import SaveButton from "../SaveButton";
+import PdfOrderInput, { pdfOrderRule } from "../PdfOrderInput";
 import { useSaving } from "../../hooks/useSaving";
 import { useFormValidation, ValidationSummary, FieldError, required } from "../FormValidation";
 import { useEffect, useState } from "react";
@@ -60,6 +61,7 @@ const EditLabTestCategory = ({ title }: PageTitle) => {
   };
   const validation = useFormValidation([
     { name: "lab_test_category_name", label: "Category name", error: required(data.lab_test_category_name, "Category name") },
+    pdfOrderRule(data.pdf_order),
   ]);
   const { saving, run } = useSaving();
   const handleSave = async () => {
@@ -122,6 +124,10 @@ const EditLabTestCategory = ({ title }: PageTitle) => {
             <FieldError validation={validation} name={i.attributeName} />
           </div>
         ))}
+        <div className={inputFormAttributeListItem}>
+          <PdfOrderInput validation={validation} value={data.pdf_order} among="among the categories"
+            onChange={(pdf_order) => setData((prev) => ({ ...prev, pdf_order }))} />
+        </div>
       </div>
 
       <SaveButton saving={saving} className="mt-5" onClick={() => void run(handleSave)}>Save</SaveButton>

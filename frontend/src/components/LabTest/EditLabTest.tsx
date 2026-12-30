@@ -1,6 +1,7 @@
 import ActionButton from "../ActionButton";
 import { Plus as AddActionIcon, Trash2 as RemoveActionIcon } from "lucide-react";
 import SaveButton from "../SaveButton";
+import PdfOrderInput, { pdfOrderRule } from "../PdfOrderInput";
 import { useSaving } from "../../hooks/useSaving";
 import { useFormValidation, ValidationSummary, FieldError, required, numberError } from "../FormValidation";
 import { useEffect, useState } from "react";
@@ -77,6 +78,7 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
     arabic_name: "",
     search_words: "",
     show_on_home_page: true,
+    pdf_order: null,
     nssf_id: 0,
     unit: "",
     price: 0,
@@ -97,6 +99,7 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
             arabic_name: resp.arabic_name ?? "",
             search_words: resp.search_words ?? "",
             show_on_home_page: resp.show_on_home_page ?? true,
+            pdf_order: resp.pdf_order ?? null,
             nssf_id: resp.nssf_id,
             unit: resp.unit,
             price: resp.price,
@@ -195,6 +198,7 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
     { name: "lab_test_category_id", label: "Category", error: required(data.lab_test_category_id, "Category") },
     { name: "name", label: "Test name", error: required(data.name, "Test name") },
     { name: "price", label: "L", error: numberError(data.price, "L") },
+    pdfOrderRule(data.pdf_order),
     ...(data.normal_value_list as NV[]).map((nv, idx) => {
       const label = `Normal value ${idx + 1}`;
       return { name: `normal-value-${idx}`, label, error: normalValueError(nv, label) };
@@ -280,6 +284,10 @@ const EditLabTest: React.FC<EditLabTestProps> = ({ title }) => {
             </div>
           );
         })}
+        <div className={inputFormAttributeListItem}>
+          <PdfOrderInput validation={validation} value={data.pdf_order} among="in its category"
+            onChange={(pdf_order) => setData((prev) => ({ ...prev, pdf_order }))} />
+        </div>
       </div>
 
       <label className="mt-6 flex w-fit cursor-pointer items-center gap-3">

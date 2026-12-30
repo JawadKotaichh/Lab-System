@@ -27,7 +27,14 @@ class Lab_test_result(BaseModel):
     )
 
 
-class patientTestResult(BaseModel):
+class PdfPlace(BaseModel):
+    """Where the row goes in the result PDF. Lower numbers come first."""
+
+    pdf_order: Optional[int] = None
+    pdf_category_order: Optional[int] = None
+
+
+class patientTestResult(PdfPlace):
     lab_test_result_id: str
     lab_test_type: Lab_test_type
     lab_test_type_id: str
@@ -36,7 +43,7 @@ class patientTestResult(BaseModel):
     prev_date: Optional[datetime] = None
 
 
-class patientPanelResult(BaseModel):
+class patientPanelResult(PdfPlace):
     lab_panel_id: str
     lab_panel_name: str
     lab_panel_price: Money

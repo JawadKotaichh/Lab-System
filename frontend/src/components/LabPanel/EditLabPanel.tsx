@@ -1,6 +1,7 @@
 import ActionButton from "../ActionButton";
 import { Plus as AddActionIcon, Pencil as EditActionIcon, Trash2 as RemoveActionIcon } from "lucide-react";
 import SaveButton from "../SaveButton";
+import PdfOrderInput, { pdfOrderRule } from "../PdfOrderInput";
 import { useFormValidation, ValidationSummary, FieldError, required, numberError } from "../FormValidation";
 import React, { useEffect, useRef, useState } from "react";
 import type { labPanelsWithIdsList, labTest, labTestCategoryParams } from "../types";
@@ -157,6 +158,7 @@ const EditLabPanel: React.FC<EditLabPanelProps> = ({ title }) => {
     { name: "lab_panel_price", label: "L", error: numberError(data.lab_panel.lab_panel_price, "L", true) },
     { name: "nssf_id", label: "NSSF ID", error: numberError(data.lab_panel.nssf_id, "NSSF ID", true, true) },
     { name: "lab_panel_category_id", label: "Category", error: required(data.lab_panel.lab_panel_category_id, "Category") },
+    pdfOrderRule(data.lab_panel.pdf_order),
     { name: "tests", label: "Lab tests", error: data.list_of_lab_test_ids.length ? null : "Add at least one lab test to this panel." },
   ]);
   const handleSave = async () => {
@@ -175,6 +177,7 @@ const EditLabPanel: React.FC<EditLabPanelProps> = ({ title }) => {
           lab_panel_category_id: data.lab_panel.lab_panel_category_id,
           arabic_name: data.lab_panel.arabic_name ?? "",
           search_words: data.lab_panel.search_words ?? "",
+          pdf_order: data.lab_panel.pdf_order ?? null,
         });
       } else {
         await api.post(labPanelApiURL, {
@@ -185,6 +188,7 @@ const EditLabPanel: React.FC<EditLabPanelProps> = ({ title }) => {
           lab_panel_category_id: data.lab_panel.lab_panel_category_id,
           arabic_name: data.lab_panel.arabic_name ?? "",
           search_words: data.lab_panel.search_words ?? "",
+          pdf_order: data.lab_panel.pdf_order ?? null,
         });
       }
       navigate(labPanelMainPageURL, {
@@ -247,6 +251,10 @@ const EditLabPanel: React.FC<EditLabPanelProps> = ({ title }) => {
           <input {...validation.field("search_words")} className={inputFormAttributeListItemInput + " w-full"} type="text"
             value={data.lab_panel.search_words ?? ""} placeholder="Optional, e.g. cholesterol, الكولسترول"
             onChange={e => handleSearchNameChange("search_words", e.target.value)} />
+        </div>
+        <div>
+          <PdfOrderInput validation={validation} value={data.lab_panel.pdf_order} among="in its category" width="w-full"
+            onChange={pdf_order => setData(prev => ({ ...prev, lab_panel: { ...prev.lab_panel, pdf_order } }))} />
         </div>
       </div>
 

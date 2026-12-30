@@ -62,6 +62,7 @@ async def get_next_sequence(name: str) -> int:
 
 def empty_invoice(visit: DBVisit, patient: DBPatient, invoice_number: int) -> DBInvoice:
     return DBInvoice(
+        id=visit.id,  # A visit gets one invoice, even if two people open it at once.
         visit_id=visit.id,
         list_of_tests=[],
         list_of_lab_panels=[],

@@ -3,8 +3,8 @@ from dataclasses import dataclass
 from beanie import PydanticObjectId
 from fastapi import HTTPException
 from .models import (
-    Visit, Patient, insurance_company, lab_test_result, lab_test_type,
-    lab_panel, lab_test_category,
+    Visit, Patient, insurance_company, lab_test_result, lab_test_type_entry,
+    lab_panel_entry, lab_test_category,
 )
 
 
@@ -13,8 +13,8 @@ class VisitReadContext:
     patient: Patient
     insurance: insurance_company
     results: list[lab_test_result]
-    tests: dict[PydanticObjectId, lab_test_type]
-    panels: dict[PydanticObjectId, lab_panel]
+    tests: dict[PydanticObjectId, lab_test_type_entry]
+    panels: dict[PydanticObjectId, lab_panel_entry]
     categories: dict[PydanticObjectId, lab_test_category]
 
 
@@ -24,8 +24,8 @@ async def _find_ids(model, ids):
 
 async def load_catalog(results):
     tests, panels = await gather(
-        _find_ids(lab_test_type, {row.lab_test_type_id for row in results}),
-        _find_ids(lab_panel, {row.lab_panel_id for row in results if row.lab_panel_id}),
+        _find_ids(lab_test_type_entry, {row.lab_test_type_id for row in results}),
+        _find_ids(lab_panel_entry, {row.lab_panel_id for row in results if row.lab_panel_id}),
     )
     ids = {test.lab_test_category_id for test in tests} | {panel.lab_panel_category_id for panel in panels}
     categories = await _find_ids(lab_test_category, ids)

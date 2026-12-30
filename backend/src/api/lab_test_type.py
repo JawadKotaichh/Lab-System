@@ -162,6 +162,7 @@ async def getLabTestType(lab_test_type_id: str):
         arabic_name=db_lab_test.arabic_name,
         search_words=db_lab_test.search_words,
         show_on_home_page=db_lab_test.show_on_home_page,
+        pdf_order=db_lab_test.pdf_order,
     )
     return lab_test
 
@@ -184,6 +185,7 @@ async def create_lab_test_type(data: create_Lab_test_type_model):
         arabic_name=data.arabic_name,
         search_words=data.search_words,
         show_on_home_page=data.show_on_home_page,
+        pdf_order=data.pdf_order,
     )
     new_Lab_test_type = await db_Lab_test_type.insert()
     return new_Lab_test_type
@@ -222,6 +224,9 @@ async def update_lab_test_type(
         existing_Lab_test_type.search_words = update_data.search_words
     if update_data.show_on_home_page is not None:
         existing_Lab_test_type.show_on_home_page = update_data.show_on_home_page
+    # An empty number is sent as null, so check that it was sent at all.
+    if "pdf_order" in update_data.model_fields_set:
+        existing_Lab_test_type.pdf_order = update_data.pdf_order
     if update_data.normal_value_list is not None:
         existing_Lab_test_type.normal_value_list = update_data.normal_value_list
     if update_data.lab_test_category_id is not None:

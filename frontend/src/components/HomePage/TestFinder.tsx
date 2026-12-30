@@ -2,20 +2,26 @@ import { useEffect, useState } from "react";
 import { primaryButtonStyle, secondaryButtonStyle } from "../ActionButton";
 import { Icon } from "./HomeArt";
 import { homeText, type Lang } from "./homeContent";
-import { arabicName, fetchCatalog, searchable, searchCatalog, starterCatalog, type CatalogItem } from "./testCatalog";
+import { fetchCatalog, fetchSavedCatalog, searchable, searchCatalog, type CatalogItem } from "./testCatalog";
 
 const FIRST_ITEMS = 6;
 
 function useCatalog() {
-  const [catalog, setCatalog] = useState(starterCatalog);
+  const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchCatalog(controller.signal)
+    const { signal } = controller;
+    const logError = (error: unknown) => { if (!signal.aborted) console.error(error); };
+    const saved = fetchSavedCatalog(signal)
+      // The fresh list may already be here.
+      .then(items => setCatalog(current => current.length > 0 ? current : items))
+      .catch(logError);
+    const fresh = fetchCatalog(signal)
       .then(items => { if (items.length > 0) setCatalog(items); })
-      .catch(error => { if (!controller.signal.aborted) console.error(error); })
-      .finally(() => { if (!controller.signal.aborted) setIsLoading(false); });
+      .catch(logError);
+    void Promise.all([saved, fresh]).then(() => { if (!signal.aborted) setIsLoading(false); });
     return () => controller.abort();
   }, []);
 
@@ -24,7 +30,7 @@ function useCatalog() {
 
 function CatalogRow({ item, lang }: { item: CatalogItem; lang: Lang }) {
   const text = homeText[lang].finder;
-  const arabic = arabicName(item);
+  const arabic = item.arabic_name;
   const showArabicFirst = lang === "ar" && arabic;
   const names = (
     <span className="home-test-names">

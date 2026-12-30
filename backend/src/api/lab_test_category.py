@@ -79,7 +79,8 @@ async def getAllTestTypeCategories(
 )
 async def create_lab_test_category(data: lab_test_category):
     db_lab_test_category = DBlab_test_category(
-        lab_test_category_name=data.lab_test_category_name
+        lab_test_category_name=data.lab_test_category_name,
+        pdf_order=data.pdf_order,
     )
     new_lab_test_category = await db_lab_test_category.insert()
     if not new_lab_test_category:
@@ -99,6 +100,7 @@ async def get_lab_test_category(lab_test_category_id: str):
     output: Dict[str, Any] = {}
     output["lab_test_category_id"] = str(lab_test_category.id)
     output["lab_test_category_name"] = lab_test_category.lab_test_category_name
+    output["pdf_order"] = lab_test_category.pdf_order
     return output
 
 
@@ -119,7 +121,10 @@ async def Update_lab_test_category(lab_test_category_id: str, update_data: updat
 
     if update_data.lab_test_category_name is not None:
         existing_lab_test_category.lab_test_category_name = update_data.lab_test_category_name
-        
+    # An empty number is sent as null, so check that it was sent at all.
+    if "pdf_order" in update_data.model_fields_set:
+        existing_lab_test_category.pdf_order = update_data.pdf_order
+
     await existing_lab_test_category.replace()
 
     return existing_lab_test_category

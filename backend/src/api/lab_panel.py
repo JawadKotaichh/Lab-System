@@ -70,6 +70,7 @@ async def create_lab_panel(data: Lab_Panel):
         lab_panel_category_id=category_oid,
         arabic_name=data.arabic_name,
         search_words=data.search_words,
+        pdf_order=data.pdf_order,
     )
     db_Lab_panel = await db_Lab_panel.insert()
     return db_Lab_panel
@@ -281,6 +282,7 @@ async def getLabPanelWithListOfTests(lab_panel_id: str):
         lab_panel_category_id=str(db_lab_panel.lab_panel_category_id),
         arabic_name=db_lab_panel.arabic_name,
         search_words=db_lab_panel.search_words,
+        pdf_order=db_lab_panel.pdf_order,
     )
     output: LabPanelWithIdsListOut = LabPanelWithIdsListOut(
         lab_panel=lab_panel_response, list_of_lab_test_ids=testsIdsList
@@ -318,6 +320,9 @@ async def update_lab_panel(lab_panel_id: str, update_data: update_Lab_Panel_mode
         existing_Lab_panel.arabic_name = update_data.arabic_name
     if update_data.search_words is not None:
         existing_Lab_panel.search_words = update_data.search_words
+    # An empty number is sent as null, so check that it was sent at all.
+    if "pdf_order" in update_data.model_fields_set:
+        existing_Lab_panel.pdf_order = update_data.pdf_order
     if update_data.lab_panel_category_id is not None:
         existing_Lab_panel.lab_panel_category_id = await validate_lab_panel_category_id(
             update_data.lab_panel_category_id
