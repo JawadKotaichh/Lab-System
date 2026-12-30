@@ -86,6 +86,17 @@ def empty_payment(visit: DBVisit, patient: DBPatient, currency: str) -> DBFinanc
     )
 
 
+async def refuse_if_paid(visit_ids: list[PydanticObjectId], detail: str) -> None:
+    """Deleting a visit deletes its payment, which would lower the income of past months."""
+    visits = {"visit_id": {"$in": visit_ids}}
+    payments = await DBFinancial_transaction.get_motor_collection().find(visits, {"amount": 1}).to_list(None)
+    invoices = await DBInvoice.get_motor_collection().find(visits, {"total_paid": 1}).to_list(None)
+    paid = [row["amount"] for row in payments] + [row.get("total_paid", 0) for row in invoices]
+    # Compared here because the live database misses amounts stored as exact decimals.
+    if any(round_money(str(amount)) > 0 for amount in paid):
+        raise HTTPException(409, detail)
+
+
 async def get_or_create_invoice(visit: DBVisit) -> tuple[DBInvoice, bool]:
     """Also repairs a visit whose saving was cut short before its invoice was made."""
     invoice = await DBInvoice.find_one(DBInvoice.visit_id == visit.id)

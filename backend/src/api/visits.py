@@ -31,6 +31,7 @@ from .Invoice import (
     empty_invoice,
     get_or_create_invoice,
     invoice_subtotal,
+    refuse_if_paid,
     saved_invoice_prices,
 )
 from ..search import contains
@@ -558,6 +559,10 @@ async def update_visit(visit_id: PydanticObjectId, update_data: update_visit_mod
 async def delete_visit(visit_id: PydanticObjectId):
     if not PydanticObjectId.is_valid(visit_id):
         raise HTTPException(400, "Invalid Visit ID")
+    await refuse_if_paid(
+        [visit_id],
+        "This visit has a paid amount, so it cannot be deleted. Set the paid amount to 0 first.",
+    )
     await DBLab_test_result.find(
         DBLab_test_result.visit_id == PydanticObjectId(visit_id)
     ).delete()
