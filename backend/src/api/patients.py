@@ -17,7 +17,7 @@ from fastapi import Query
 from enum import Enum
 from beanie import PydanticObjectId
 from .deps import end_sign_ins, require_admin
-from .Invoice import move_invoices_to_insurer
+from .Invoice import move_invoices_to_insurer, refuse_if_paid
 from ..passwords import hash_password
 from ..search import contains
 from ..sorting import sorted_page
@@ -281,12 +281,18 @@ async def delete_patient(patient_id: str):
     )
     if patient_to_be_deleted is None:
         raise HTTPException(404, f"Patient {patient_id} not found")
+
+    visit_docs = await DBVisit.find(DBVisit.patient_id == pid).to_list()
+    visit_ids = [v.id for v in visit_docs]
+    await refuse_if_paid(
+        visit_ids,
+        "This patient has a paid amount, so they cannot be deleted. Set the paid amount of their visits to 0 first.",
+    )
+
     if user_to_be_deleted is not None:
         await user_to_be_deleted.delete()
     await end_sign_ins(pid)
 
-    visit_docs = await DBVisit.find(DBVisit.patient_id == pid).to_list()
-    visit_ids = [v.id for v in visit_docs]
     if visit_ids:
         await DBLab_test_result.find({"visit_id": {"$in": visit_ids}}).delete()
         await DBInvoice.find({"visit_id": {"$in": visit_ids}}).delete()
